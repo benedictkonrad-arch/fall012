@@ -1,0 +1,135 @@
+# Fall 0.12 – Blut im Serverraum
+
+Krimi-Chatspiel für den Informatikunterricht (IMP Klasse 9, Baden-Württemberg).
+Die Schülerinnen und Schüler (SuS) lösen einen Fall im Messenger-Chat und programmieren dabei in
+einem eingebauten Python-Fenster, das sich wie **TigerJython** verhält (Python 2). Inhaltlich folgt das Spiel dem
+EMS-Skript „Algorithmen I/II“ (Dr. Kraus): Variablen, Datentypen, Operatoren, Kommentare, Verzweigungen,
+Zufallszahlen, for/while, GPanel, Standardfunktionen, Funktionen, Bugs, Debugging, Maus/Tastatur,
+Listen/Tupel, Listen-Algorithmen, Dateien, Orte-Quiz.
+
+Die Auflösung (ein Schulschaf hat sich im Serverraum verletzt) darf erst im Finale (Kapitel 18) klar werden.
+Alle Texte, die die SuS sehen, sind **Deutsch**. Python-Beispiele immer in **Python-2-Syntax** wie TigerJython
+(`print x`, `7/2 == 3`, `input()` liefert bei Zahlen eine Zahl).
+
+Live: https://benedictkonrad-arch.github.io/fall012/ (GitHub Pages, Branch `main`, Ordner `/`).
+
+## Aufbau
+
+```
+src/head.html      CSS + HTML-Gerüst (Header, Chat, Python-Fenster, Dialoge)
+src/orte.js        Daten: Ortsliste Baden-Württemberg (für orte_bw.txt im Finale)
+src/chapters1.js   Figuren (WHO), Prüf-Helfer, virtuelle Dateien (FILES), Kapitel 1–5
+src/chapters2.js   Kapitel 6–12
+src/chapters3.js   Kapitel 13–18, schließt das Array CH
+src/engine.js      Spiel-Engine: Chat-Ablauf, Editor, Python (Skulpt), GPanel, Dateien,
+                   Logbuch, Akte, Lehrerversion, Spielstand-Code/QR, Selbsttest
+tools/build.py     baut index.html aus src/ zusammen
+tools/check.js     Strukturtest ohne Browser
+index.html         GEBAUTE Datei, wird von GitHub Pages ausgeliefert
+```
+
+**Nie `index.html` direkt bearbeiten.** Immer `src/` ändern und dann bauen:
+
+```
+python3 tools/build.py && node tools/check.js
+```
+
+Bibliotheken kommen per CDN: CodeMirror 5.65.16 (cdnjs), qrcode-generator 1.4.4 (cdnjs), Skulpt 1.2.0 (jsdelivr).
+Die Version von Skulpt nicht ändern: Die Rätsel hängen an seinem Zufallsgenerator
+(`seed(20261203)` ergibt das Passwort `HJY7UN`, `seed(100)` ergibt 6, 3, 5).
+
+## Kapitel und Schritte
+
+`CH` ist ein Array von Kapiteln `{nr, title, topic, code, steps}`. `code` ist der Freischaltcode,
+den das vorige Kapitel in seinem `end`-Schritt (`next`) ausgibt. Die Kette muss lückenlos sein.
+
+Schritttypen in `steps`:
+
+| t | Zweck | wichtige Felder |
+|---|---|---|
+| `m` | Chatnachricht | `w` (Figur: F, K, B, W, R, J, L), `x` (Markdown light: `**fett**`, `` `code` ``, ```` ```Block``` ````) |
+| `sys` | graue Systemzeile | `x` |
+| `doc` | Dokumentkarte | `title`, `html` (`'PLAN'` = Grundriss-SVG) |
+| `info` | blauer Kasten „Kurz erklärt“, landet auch im Logbuch | `title`, `x` |
+| `clue` | neue Spur für die Akte | `x` |
+| `reply` | Antwortknöpfe ohne richtig/falsch | `o: [[text, {w, x}], …]` |
+| `ask` | Freitextfrage | `q`, `a` (Liste erlaubter Antworten) oder `fn(v)`, `exact`, `no`, `hints`, `sol` |
+| `quiz` | mehrere Ausgaben vorhersagen | `items: [[zeile, ausgabe]]`, `cs` = Groß/klein beachten |
+| `cls` | Zuordnung | `opts`, `items: [[wert, kategorie]]` |
+| `multi` | Mehrfachauswahl | `items: [[text, 0/1]]` |
+| `code` | Programmieraufgabe im Python-Fenster | `task` (HTML), `start`, `check(r)`, `sol`, `tin`, `tkeys`, `tev`, `ev`, `hints` |
+| `log` | Logbuch-Eintrag der SuS | `q`, `min` (Mindestzeichen), `sol` |
+| `end` | Kapitelende | `next` (Code für das nächste Kapitel, im Finale `null`) |
+
+`opt: 1` macht einen Schritt zur **Zusatzaufgabe** (überspringbar, gibt einen Stern).
+
+### Programmieraufgaben prüfen
+
+`check(r)` gibt `true` oder einen deutschen Hinweistext zurück. Mit `C(fn)` werden Laufzeitfehler vorher abgefangen.
+`r` enthält:
+`code`, `out` (Ausgabe), `err` (`{type, msg, line}` oder null), `g` (globale Variablen `{name: {v, t}}`),
+`inputs` (`[{p, v, t}]`), `gp` (GPanel-Aufrufe `{n, a, col, px, py}`, Farben als `#rrggbb`), `vfs` (Dateien).
+Helfer: `L(r)` Ausgabezeilen, `last(r)`, `ints`, `nums`, `gpn(r, 'fillCircle')`, `inOrder`, `near`, `pyList`, `normCS`, `patt`.
+
+Jede `code`-Aufgabe braucht eine Musterlösung `sol` und, falls nötig, Testeingaben `tin`, Tasten `tkeys`
+(für `getKeyCodeWait`) oder Ereignisse `tev` (`['mousePressed', x, y]`, `['key', code]`).
+Aufgaben mit Maus/Tastatur-Callbacks bekommen `ev: 1`, dann wird nach jedem Ereignis neu geprüft.
+
+## Python-Laufzeit (engine.js)
+
+- Skulpt im Python-2-Modus (`__future__: Sk.python2`), ohne Zeitlimit, Stopp über den Suspension-Handler.
+- `input()` öffnet einen eigenen Dialog und wandelt wie TigerJython Zahlen automatisch um, `raw_input()` liefert Text.
+- `gpanel` ist nachgebaut (`MODS['src/lib/gpanel.py']` + `_gp.js`, Zeichnen in `GP.run`), inkl.
+  `makeGPanel(..., mousePressed=f, mouseDragged=f, mouseMoved=f, keyPressed=f)`, `getKeyCodeWait`, `getPixelColor`.
+- `open()` arbeitet auf einem virtuellen Dateisystem (`VFS`, Startdateien in `FILES`).
+
+## Testen
+
+1. `python3 tools/build.py && node tools/check.js`
+2. Im Browser: Seite öffnen, **Strg+Alt+L** → **Selbsttest**. Alle Musterlösungen müssen bestehen (aktuell 84/84).
+   In der Konsole geht auch `await __selfTest()`.
+3. Darstellung prüfen bei 1300 px, 720 px (neben dem Claude-Chat) und 390 px (Handy).
+
+## Spielstand
+
+- Lokal in `localStorage` unter `fall012-v2`.
+- Spielstand-Code (💾): Bitfeld aus Kapitel, Schritt, gelösten Kapiteln und Sternen plus Prüfsumme,
+  Base32 ohne verwechselbare Zeichen. **Vorsicht:** Neue Zusatzaufgaben oder umsortierte Schritte verändern,
+  was ein bereits ausgegebener Code bedeutet. Neue Schritte möglichst ans Kapitelende vor `end` setzen,
+  neue Zusatzaufgaben möglichst in neue Kapitel. Wenn sich das Format ändert, die Versionsbits in `makeCode`/`readCode` hochzählen.
+- Link mit Logbuch: `#s=` + deflate + base64url. QR-Code: `#c=CODE`.
+
+## Lehrerversion
+
+Strg+Alt+L öffnet Lösungen, Sprungmarken und „Alle Kapitel freischalten“ (bewusst ohne PIN).
+
+## Veröffentlichen
+
+Nach `python3 tools/build.py` committen und nach `main` pushen. GitHub Pages ist nach 1–2 Minuten aktuell.
+Es gibt noch einen alten Branch `gh-pages` mit demselben Stand. Er wird nicht gebraucht, solange Pages auf `main` steht.
+
+## Erweiterungen: worauf achten
+
+### KI (z. B. freie Verhöre, KI-Tutor, Feedback zum Logbuch)
+
+- GitHub Pages ist rein statisch. **Kein API-Schlüssel im Browser-Code!** Eine KI braucht einen kleinen Server
+  dazwischen (z. B. Cloudflare Worker oder Vercel Function), der den Schlüssel hält, die Anfragen begrenzt
+  (Rate-Limit pro Gerät/Stunde) und nur die nötigen Daten weitergibt.
+- Datenschutz (Schule, DSGVO): keine Namen oder andere personenbezogenen Daten der SuS senden, keine Speicherung
+  von Chatverläufen auf dem Server, vorher mit Schulleitung/Datenschutzbeauftragten klären. Das Spiel muss ohne KI
+  weiter vollständig spielbar bleiben (KI nur als Zusatz, mit Fallback).
+- Gute Andockstellen in `engine.js`: neuer Schritttyp in `show()` (z. B. `interrogate` für ein freies Verhör
+  mit einer Figur, Systemprompt mit Figurenwissen und dem, was sie NICHT verraten darf), der Tipp-Knopf
+  `hintBtn()` (KI-Tipp zur aktuellen Fehlermeldung, ohne Lösung zu verraten), `evalTask()` (Rückmeldung zum Code).
+- Die Figuren dürfen die Schaf-Auflösung vor Kapitel 18 nie verraten. Das gehört in jeden Systemprompt.
+
+### Videos
+
+- Kleine Videodateien (MP4, H.264, möglichst unter 20 MB, ideal 720p) in `assets/video/` ablegen und relativ
+  einbinden. GitHub erlaubt höchstens 100 MB pro Datei. Für größere Videos YouTube ohne Cookies
+  (`youtube-nocookie.com`) oder eine andere Plattform verwenden.
+- Am besten als neuer Schritttyp `video` (Felder z. B. `src`, `title`, `poster`, `w`), der im Chat wie eine
+  Nachricht mit eingebettetem `<video controls playsinline preload="metadata">` erscheint und im Chatverlauf
+  gespeichert wird (in `bubble()` und `rebuild()` ergänzen).
+- Untertitel (WebVTT, `<track>`) mitliefern, damit es auch ohne Ton im Klassenzimmer geht.
+- Videos dürfen die Auflösung nicht vorwegnehmen. Keine echten Personen ohne deren Einwilligung zeigen.

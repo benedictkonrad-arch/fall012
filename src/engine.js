@@ -1,0 +1,461 @@
+{
+/* ===================== HILFSFUNKTIONEN ===================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>{let h=esc(s);h=h.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre>'+c+'</pre>');h=h.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h.replace(/\n(?![^<]*<\/pre>)/g,'<br>')};
+window.norm=s=>String(s).toLowerCase().replace(/"/g,"'").replace(/\s+/g,'').replace(/^'|'$/g,'').replace(/,(?=\d)/g,'.');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NOPE=['Hm, das passt noch nicht.','Nicht ganz. Schau nochmal genau hin.','Leider falsch. Probier’s nochmal, oder hol dir einen Tipp.','Knapp daneben ist auch vorbei. 😉'];
+const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+
+/* ===================== ZUSTAND ===================== */
+let S;const KEY='fall012-v2';
+function fresh(){return {ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},code:{},hint:{},q:{},stars:{},lb:{},progs:{},vfs:{}}}
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const chap=()=>CH.find(c=>c.nr===S.ch);
+const idx=()=>S.idx[S.ch]||0;
+const logArr=()=>(S.logs[S.ch]=S.logs[S.ch]||[]);
+window.VFS=Object.assign({},FILES,S.vfs);
+
+/* ===================== CHAT-DARSTELLUNG ===================== */
+const LOG=$('log'),COMP=$('comp');
+function planSvg(){return `<svg viewBox="0 0 300 220" width="100%" style="max-width:340px;display:block;margin:auto" font-family="Inter,sans-serif" font-size="11">
+<rect x="100" y="10" width="100" height="60" fill="#e3eef8" stroke="#44515a"/><text x="150" y="44" text-anchor="middle">Biologie-Saal</text>
+<rect x="210" y="80" width="80" height="60" fill="#f3ead9" stroke="#44515a"/><text x="250" y="114" text-anchor="middle">Hausmeisterei</text>
+<rect x="10" y="80" width="80" height="60" fill="#eceff1" stroke="#44515a"/><text x="50" y="114" text-anchor="middle">Flur</text>
+<rect x="100" y="80" width="100" height="60" fill="#fbe0e0" stroke="#c0262d" stroke-width="2"/><text x="150" y="108" text-anchor="middle" font-weight="700">Serverraum</text><text x="150" y="124" text-anchor="middle">0.12</text>
+<rect x="60" y="150" width="180" height="62" fill="#dcefd6" stroke="#44515a" stroke-dasharray="4 3"/><text x="150" y="186" text-anchor="middle">Schulweide</text>
+<line x1="135" y1="140" x2="165" y2="140" stroke="#5aa0e0" stroke-width="5"/><text x="172" y="152" fill="#2f6fb5" font-size="10">Fenster</text>
+<text x="285" y="20" text-anchor="middle" font-weight="700">N</text><path d="M285 24 v18 M280 30 l5 -6 l5 6" stroke="#18232b" fill="none"/></svg>`}
+function bubble(e){
+ if(e.k==='sys')return `<div class="sys">${esc(e.x)}</div>`;
+ if(e.k==='clue')return `<div class="clue"><b>Neue Spur:</b> ${esc(e.x)}</div>`;
+ if(e.k==='info')return `<div class="info"><h5>📘 Kurz erklärt: ${esc(e.title)}</h5>${md(e.x)}</div>`;
+ if(e.k==='me')return `<div class="row me"><div class="bub">${md(e.x)}</div></div>`;
+ const w=WHO[e.w]||WHO.L;
+ const body=e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(e.x);
+ return `<div class="row"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
+}
+/* Automatisch nach unten scrollen */
+let stick=true;
+function down(){LOG.scrollTop=LOG.scrollHeight;requestAnimationFrame(()=>{LOG.scrollTop=LOG.scrollHeight;setTimeout(()=>{LOG.scrollTop=LOG.scrollHeight},60)})}
+LOG.addEventListener('scroll',()=>{stick=LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<60});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(stick)down()}).observe(LOG);
+new MutationObserver(()=>{stick=true;down()}).observe(COMP,{childList:true});
+new MutationObserver(()=>{if(stick)down()}).observe($('typing'),{childList:true,characterData:true,subtree:true});
+function add(e){logArr().push(e);save();LOG.insertAdjacentHTML('beforeend',bubble(e));stick=true;down()}
+function renderLog(){LOG.innerHTML=logArr().map(bubble).join('');stick=true;down()}
+let fast=false;
+async function typing(w,len){if(fast)return;const n=(WHO[w]||WHO.L).n;$('typing').innerHTML=esc(n)+' schreibt<i></i><i></i><i></i>';await sleep(Math.min(1600,400+len*13));$('typing').innerHTML=''}
+
+/* ===================== ABLAUF ===================== */
+let token=0;
+async function advance(){
+ const my=++token;const c=chap();COMP.innerHTML='';setTask(null);$('typing').textContent='';
+ if(c.todo){add({k:'sys',x:'Dieses Kapitel ist noch in Arbeit.'});return}
+ while(my===token){
+  const i=idx(),st=c.steps[i];if(!st)return;
+  if(st.t==='m'){await typing(st.w,st.x.length);if(my!==token)return;add({k:'m',w:st.w,x:st.x});next();continue}
+  if(st.t==='sys'){add({k:'sys',x:st.x});next();continue}
+  if(st.t==='doc'){await typing(st.w||'F',40);if(my!==token)return;add({k:'doc',w:st.w||'F',title:st.title,html:st.html});next();continue}
+  if(st.t==='info'){await sleep(fast?0:250);if(my!==token)return;add({k:'info',title:st.title,x:st.x});next();continue}
+  if(st.t==='clue'){await sleep(fast?0:300);addClue(st.x);add({k:'clue',x:st.x});next();continue}
+  show(st,i,my);return;
+ }
+}
+function next(){S.idx[S.ch]=idx()+1;save()}
+function done(){next();advance()}
+function addClue(x){const a=(S.clues[S.ch]=S.clues[S.ch]||[]);if(!a.includes(x))a.push(x);save();updAkte()}
+async function say(w,x){await typing(w,x.length);add({k:'m',w,x})}
+function star(i){S.stars[S.ch+'-'+i]=1;save();updStars()}
+function updStars(){$('nStars').textContent=Object.keys(S.stars).length}
+function hintBtn(st,i){
+ if(!st.hints||!st.hints.length)return null;
+ const b=document.createElement('button');b.className='btn hint';b.type='button';b.textContent='💡 Tipp';
+ b.onclick=async()=>{const k=S.ch+'-'+i;const n=S.hint[k]||0;if(n>=st.hints.length){add({k:'sys',x:'Keine weiteren Tipps. Frag deine Lehrkraft.'});return}S.hint[k]=n+1;save();await say('K','💡 '+st.hints[n])};
+ return b;
+}
+function skipBtn(st,i){
+ if(!st.opt)return null;const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Zusatzaufgabe überspringen';
+ b.onclick=()=>{add({k:'sys',x:'Zusatzaufgabe übersprungen'});done()};return b;
+}
+function wrong(st,n){return st.no&&n===0?st.no:NOPE[n%NOPE.length]}
+async function askOnce(st,i,w){const key=S.ch+'-'+i;if(!S.q[key]){S.q[key]=1;save();if(st.opt)add({k:'sys',x:'⭐ Zusatzaufgabe'});await say(w||st.w||'F',st.q)}}
+function row(...els){const d=document.createElement('div');d.className='opts';els.filter(Boolean).forEach(e=>d.appendChild(e));return d}
+function pbtn(t){const b=document.createElement('button');b.className='btn pri';b.type='button';b.textContent=t;return b}
+async function solved(st,i,msg){COMP.innerHTML='';if(st.opt)star(i);await say(st.w||'F',msg||['Genau!','Richtig.','Sehr gut.','Stimmt!'][Math.floor(Math.random()*4)]);done()}
+
+function show(st,i,my){
+ COMP.innerHTML='';const hb=hintBtn(st,i),sb=skipBtn(st,i);
+ if(st.t==='reply'){const d=row();
+  st.o.forEach(([txt,resp])=>{const b=document.createElement('button');b.className='btn';b.textContent=txt;b.onclick=async()=>{COMP.innerHTML='';add({k:'me',x:txt});await say(resp.w,resp.x);done()};d.appendChild(b)});COMP.appendChild(d);return}
+ if(st.t==='ask'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';let n=0;
+  const f=document.createElement('form');f.className='in';f.innerHTML='<input placeholder="Antwort eingeben" autocomplete="off" aria-label="Antwort"><button class="btn pri">Senden</button>';
+  f.onsubmit=async e=>{e.preventDefault();const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;inp.value='';add({k:'me',x:v});
+   const ok=st.fn?st.fn(v):st.exact?st.a.some(a=>a===v.replace(/^["']|["']$/g,'').trim()):st.a.some(a=>norm(a)===norm(v));
+   if(ok)solved(st,i,st.ok);else await say(st.w||'F',wrong(st,n++))};
+  COMP.append(f,row(hb,sb));f.querySelector('input').focus()})();return}
+ if(st.t==='log'){(async()=>{const key=S.ch+'-'+i;if(!S.q[key]){S.q[key]=1;save();await say(st.w||'F','📓 '+st.q)}if(my!==token)return;COMP.innerHTML='';
+  const d=document.createElement('div');d.className='logstep';d.innerHTML=`<div class="qtitle">Logbuch-Eintrag (mindestens ${st.min||20} Zeichen)</div>`;
+  const ta=document.createElement('textarea');ta.placeholder='In eigenen Worten …';ta.value=(S.lb[key]&&S.lb[key].a)||'';d.appendChild(ta);
+  const b=pbtn('Ins Logbuch eintragen');b.onclick=async()=>{const v=ta.value.trim();if(v.length<(st.min||20)){$('typing').textContent='Schreib noch ein bisschen mehr (mindestens '+(st.min||20)+' Zeichen).';return}
+   S.lb[key]={ch:S.ch,q:st.q,a:v};save();COMP.innerHTML='';add({k:'me',x:'📓 '+v});await say(st.w||'F',st.ok||'Notiert. 👍');done()};
+  d.appendChild(row(b));COMP.appendChild(d);ta.focus()})();return}
+ if(st.t==='quiz'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';
+  const g=document.createElement('form');g.className='quiz';g.innerHTML=st.items.map((it,j)=>`<code>${esc(it[0])}</code><input data-j="${j}" autocomplete="off" aria-label="${esc(it[0])}">`).join('');
+  const b=pbtn('Prüfen');
+  b.onclick=async()=>{let okc=0;g.querySelectorAll('input').forEach(inp=>{const it=st.items[inp.dataset.j];const ok=st.cs?normCS(inp.value)===normCS(it[1]):norm(inp.value)===norm(it[1]);inp.className=ok?'ok':'no';if(ok)okc++});
+   if(okc===st.items.length){add({k:'me',x:'Alle '+okc+' richtig ✔'});solved(st,i,'Alles richtig. Weiter geht’s.')}
+   else{$('typing').textContent=okc+' von '+st.items.length+' richtig. Die rot markierten nochmal prüfen.'}};
+  g.onsubmit=e=>{e.preventDefault();b.click()};
+  COMP.append(g,row(b,hb,sb))})();return}
+ if(st.t==='cls'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';const sel={};
+  const g=document.createElement('div');g.className='cls';
+  g.innerHTML=st.items.map((it,j)=>`<code>${esc(it[0])}</code><div class="seg" data-j="${j}">${st.opts.map(o=>`<button data-o="${o}">${o}</button>`).join('')}</div>`).join('');
+  g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const seg=b.parentNode;seg.querySelectorAll('button').forEach(x=>x.classList.remove('on','no'));b.classList.add('on');sel[seg.dataset.j]=b.dataset.o};
+  const b=pbtn('Prüfen');
+  b.onclick=async()=>{let okc=0;st.items.forEach((it,j)=>{const seg=g.querySelector(`[data-j="${j}"]`);const on=seg.querySelector('.on');if(sel[j]===it[1])okc++;else if(on)on.classList.add('no')});
+   if(okc===st.items.length){add({k:'me',x:'Alle '+okc+' richtig zugeordnet ✔'});solved(st,i,'Perfekt.')}
+   else $('typing').textContent=okc+' von '+st.items.length+' richtig.'};
+  COMP.append(g,row(b,hb,sb))})();return}
+ if(st.t==='multi'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';
+  const d=row();st.items.forEach(([v])=>{const b=document.createElement('button');b.className='btn chip';b.textContent=v;b.onclick=()=>b.classList.toggle('on');d.appendChild(b)});
+  const b=pbtn('Prüfen');let n=0;
+  b.onclick=async()=>{const btns=[...d.children];const ok=btns.every((x,j)=>x.classList.contains('on')===!!st.items[j][1]);
+   if(ok){add({k:'me',x:'Ausgewählt: '+st.items.filter(x=>x[1]).map(x=>'`'+x[0]+'`').join(', ')});solved(st,i,st.ok||'Richtig.')}else{await say(st.w||'F',wrong(st,n++))}};
+  COMP.append(d,row(b,hb,sb))})();return}
+ if(st.t==='code'){
+  if(st.opt&&!S.q[S.ch+'-'+i]){S.q[S.ch+'-'+i]=1;add({k:'sys',x:'⭐ Zusatzaufgabe'})}
+  const l=document.createElement('span');l.className='qtitle';l.textContent='➜ Aufgabe im Python-Fenster. Starte dein Programm mit ▶ – es wird automatisch geprüft.';
+  COMP.appendChild(row(l,hb,sb));
+  const key=S.ch+'-'+i;if(st.start!=null&&!S.code['started'+key]){S.code['started'+key]=1;setCode(st.start);save()}
+  setTask(st,i);return}
+ if(st.t==='end'){
+  if(!S.done.includes(S.ch))S.done.push(S.ch);const nx=CH.find(c=>c.nr===S.ch+1);if(nx&&!S.unl.includes(nx.nr))S.unl.push(nx.nr);save();
+  const d=row();
+  if(st.next)d.innerHTML=`<div class="clue" style="align-self:stretch;max-width:none"><b>Kapitel ${S.ch} gelöst!</b> Kapitelcode für Kapitel ${S.ch+1}: <code style="font-size:16px">${esc(st.next)}</code> (aufschreiben, damit du auch an einem anderen Rechner weitermachen kannst)</div>`;
+  else d.innerHTML=`<div class="clue" style="align-self:stretch;max-width:none"><b>🎉 Fall 0.12 gelöst!</b> Du hast ${Object.keys(S.stars).length} Zusatzaufgaben geschafft. Vergiss nicht, dein Logbuch abzuschließen.</div>`;
+  if(nx&&!nx.todo){const b=pbtn('Weiter zu Kapitel '+nx.nr);b.onclick=()=>goChap(nx.nr);d.appendChild(b)}
+  const lb=document.createElement('button');lb.className='btn';lb.textContent='📓 Logbuch ansehen';lb.onclick=()=>{updLog();openM('mLog')};d.appendChild(lb);
+  COMP.appendChild(d);setTask(null);return}
+}
+
+/* ===================== AKTE, LOGBUCH & KAPITEL ===================== */
+function updAkte(){const all=Object.keys(S.clues).sort((a,b)=>a-b).flatMap(k=>S.clues[k]);$('nAkte').textContent=all.length;
+ $('akteBody').innerHTML=all.length?'<b>Spuren</b><ol>'+all.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'<p>Noch keine Spuren gesammelt.</p>'}
+function logText(){let t='ERMITTLUNGSLOGBUCH FALL 0.12\n\n';CH.filter(c=>!c.todo).forEach(c=>{const notes=Object.entries(S.lb).filter(([k,v])=>v.ch===c.nr);const pr=S.progs[c.nr]||[];const cl=S.clues[c.nr]||[];
+ if(!notes.length&&!pr.length&&!cl.length&&!infosSeen(c).length)return;t+=`=== Kapitel ${c.nr}: ${c.title} (${c.topic}) ===\n`;
+ cl.forEach(x=>t+='Spur: '+x+'\n');infosSeen(c).forEach(s=>t+='\n[Merkkasten] '+s.title+'\n'+s.x.replace(/```/g,'')+'\n');notes.forEach(([k,v])=>t+='\nFrage: '+v.q+'\nAntwort: '+v.a+'\n');pr.forEach(p=>t+='\n# Aufgabe: '+p.task+'\n'+p.code+'\n');t+='\n'});return t}
+function infosSeen(c){const n=c.nr===S.ch?idx():(S.done.includes(c.nr)?1e9:(S.idx[c.nr]||0));return c.steps.filter((s,j)=>s.t==='info'&&j<n)}
+function updLog(){let h='';CH.filter(c=>!c.todo).forEach(c=>{const notes=Object.entries(S.lb).filter(([k,v])=>v.ch===c.nr);const pr=S.progs[c.nr]||[];const cl=S.clues[c.nr]||[];
+ if(!notes.length&&!pr.length&&!cl.length&&!infosSeen(c).length)return;
+ h+=`<h3>Kapitel ${c.nr}: ${esc(c.title)} <small class="qtitle">${esc(c.topic)}</small></h3>`;
+ const inf=infosSeen(c);if(inf.length)h+=`<details><summary class="q">📘 Merkkästen (${inf.length})</summary>${inf.map(s=>`<div class="info" style="margin:6px 0"><h5>${esc(s.title)}</h5>${md(s.x)}</div>`).join('')}</details>`;
+ if(cl.length)h+='<div class="q">Spuren</div><ul>'+cl.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ notes.forEach(([k,v])=>h+=`<div class="q">${esc(v.q)}</div><div class="a">${esc(v.a)}</div>`);
+ if(pr.length)h+=`<details><summary class="q">Meine Programme (${pr.length})</summary>${pr.map(p=>`<div class="q">${esc(p.task)}</div><pre>${esc(p.code)}</pre>`).join('')}</details>`});
+ $('logBody').innerHTML=h||'<p>Dein Logbuch ist noch leer. Es füllt sich, während du ermittelst: mit Spuren, deinen Notizen und deinen Programmen.</p>'}
+$('logCopy').onclick=async()=>{try{await navigator.clipboard.writeText(logText());$('logCopy').textContent='Kopiert ✔'}catch(e){$('logCopy').textContent='Kopieren nicht möglich'}setTimeout(()=>$('logCopy').textContent='Alles kopieren',2000)};
+function updKap(){$('kapLbl').textContent='Kapitel '+S.ch;
+ $('kapList').innerHTML=CH.map(c=>{const st=S.done.includes(c.nr)?'done':(c.nr===S.ch?'cur':'');const op=S.unl.includes(c.nr);
+  return `<div class="kap ${st}"><div class="nr">${c.nr}</div><div class="tt">${esc(c.title)}<small>${esc(c.topic)}${c.todo?' · in Arbeit':''}</small></div>${op&&!c.todo?`<button class="btn" data-go="${c.nr}">${c.nr===S.ch?'Aktuell':'Öffnen'}</button>`:'<span class="qtitle">🔒</span>'}</div>`}).join('')}
+function goChap(n){S.ch=n;save();closeM();renderLog();updKap();loadCode();advance()}
+$('kapList').onclick=e=>{const b=e.target.closest('[data-go]');if(b)goChap(+b.dataset.go)};
+$('kapGo').onclick=()=>{const v=$('kapCode').value.trim().toUpperCase();if(!v)return;
+ const c=CH.find(c=>c.code===v);if(c){if(!S.unl.includes(c.nr))S.unl.push(c.nr);save();updKap();$('kapMsg').textContent='Kapitel '+c.nr+' freigeschaltet.'}else $('kapMsg').textContent='Dieser Code passt zu keinem Kapitel.'};
+function resetChap(n){delete S.idx[n];delete S.logs[n];delete S.clues[n];delete S.progs[n];Object.keys(S.q).forEach(k=>{if(k.startsWith(n+'-'))delete S.q[k]});Object.keys(S.code).forEach(k=>{if(k.startsWith('started'+n+'-')||k==='c'+n)delete S.code[k]});save();updAkte()}
+$('kapReset').onclick=()=>{if($('kapReset').dataset.sure!=='1'){$('kapReset').dataset.sure='1';$('kapReset').textContent='Wirklich? Nochmal klicken';return}$('kapReset').dataset.sure='';$('kapReset').textContent='Kapitel neu starten';resetChap(S.ch);goChap(S.ch)};
+const openM=id=>{$(id).classList.add('on')};const closeM=()=>document.querySelectorAll('.modal.on').forEach(m=>{if(m.id!=='mIn')m.classList.remove('on')});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);
+$('bKap').onclick=()=>{updKap();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
+/* Trennleiste zwischen Chat und Python-Fenster */
+const MAIN=document.querySelector('.main');
+try{const w=localStorage.getItem('fall012-cw'),h=localStorage.getItem('fall012-chh');if(w)MAIN.style.setProperty('--cw',w);if(h)MAIN.style.setProperty('--chh',h)}catch(e){}
+{const sp=$('split');let drag=false;
+ sp.addEventListener('pointerdown',e=>{drag=true;sp.classList.add('drag');document.body.classList.add('dragging');getSelection&&getSelection().removeAllRanges();sp.setPointerCapture(e.pointerId);e.preventDefault()});
+ sp.addEventListener('pointermove',e=>{if(!drag)return;const r=MAIN.getBoundingClientRect();
+  if(innerWidth<=700){const p=Math.min(80,Math.max(20,(e.clientY-r.top)/r.height*100));MAIN.style.setProperty('--chh',p+'%')}
+  else{const p=Math.min(70,Math.max(22,(e.clientX-r.left)/r.width*100));MAIN.style.setProperty('--cw',p+'%')}});
+ const end=()=>{if(!drag)return;drag=false;sp.classList.remove('drag');document.body.classList.remove('dragging');try{localStorage.setItem('fall012-cw',MAIN.style.getPropertyValue('--cw')||'');localStorage.setItem('fall012-chh',MAIN.style.getPropertyValue('--chh')||'')}catch(e){}cm&&cm.refresh&&cm.refresh();LOG.scrollTop=LOG.scrollHeight};
+ sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end)}
+function tab(){}
+
+/* ===================== LEHRERVERSION (Strg+Alt+L) ===================== */
+let teacher=false;try{teacher=sessionStorage.getItem('fall012-t')==='1'}catch(e){}
+function openTeacher(){renderTeacher();openM('mLehr')}
+$('pinO').onclick=()=>{if($('pinV').value.trim().toUpperCase()===MASTER){teacher=true;try{sessionStorage.setItem('fall012-t','1')}catch(e){}closeM();renderTeacher();openM('mLehr')}else{$('pinV').value='';$('pinV').placeholder='Falscher PIN'}};
+$('pinV').onkeydown=e=>{if(e.key==='Enter')$('pinO').click()};
+function solOf(st){
+ switch(st.t){
+  case 'ask':return st.sol||(st.a?st.a[0]:'');
+  case 'quiz':return st.items.map(x=>x[0]+'  →  '+x[1]).join('\n');
+  case 'cls':return st.items.map(x=>x[0]+'  →  '+x[1]).join('\n');
+  case 'multi':return 'Richtig: '+st.items.filter(x=>x[1]).map(x=>x[0]).join(', ');
+  case 'code':return st.sol||'(siehe Aufgabe)';
+  case 'reply':return '(freie Wahl, beide Antworten führen weiter)';
+  case 'log':return st.sol||'(freie Antwort)';
+  default:return ''}}
+function renderTeacher(sel){
+ sel=sel||S.ch;$('ltCh').innerHTML=CH.filter(c=>!c.todo).map(c=>`<option value="${c.nr}" ${c.nr===sel?'selected':''}>Kapitel ${c.nr}: ${esc(c.title)} (${esc(c.topic)}) · Code: ${c.code||'–'}</option>`).join('');
+ const c=CH.find(x=>x.nr===+$('ltCh').value)||chap();let h='';
+ c.steps.forEach((st,j)=>{if(!['ask','quiz','cls','multi','code','reply','log'].includes(st.t))return;
+  const lab={ask:'Frage',quiz:'Quiz',cls:'Zuordnung',multi:'Auswahl',code:'Programm',reply:'Antwortwahl',log:'Logbuch'}[st.t];
+  const q=st.t==='code'?strip(st.task):(st.q||'');
+  h+=`<div class="st"><div class="k"><span class="tag ${st.opt?'z':''}">${st.opt?'⭐ Zusatz':'Pflicht'}</span>Schritt ${j} · ${lab}${c.nr===S.ch&&j===idx()?' · <b>aktuell</b>':''}</div><div>${esc(q)}</div><pre>${esc(solOf(st))}</pre>${c.nr===S.ch||S.unl.includes(c.nr)?`<button class="btn" data-jump="${c.nr}:${j}">Hierhin springen</button>`:''}</div>`});
+ const nx=c.steps.find(s=>s.t==='end');
+ h+=`<p class="qtitle">Kapitelcode zum Freischalten dieses Kapitels: <b>${c.code||'–'}</b> · Code am Ende: <b>${nx&&nx.next||'–'}</b></p>`;
+ $('ltBody').innerHTML=h}
+$('ltCh').onchange=()=>renderTeacher(+$('ltCh').value);
+$('ltAll').onclick=()=>{S.unl=CH.map(c=>c.nr);save();updKap();$('ltAll').textContent='Alle freigeschaltet ✔'};
+$('ltBody').onclick=e=>{const b=e.target.closest('[data-jump]');if(!b)return;const [n,j]=b.dataset.jump.split(':').map(Number);
+ if(!S.unl.includes(n))S.unl.push(n);S.ch=n;S.idx[n]=j;save();closeM();renderLog();add({k:'sys',x:'Lehrkraft: zu Schritt '+j+' gesprungen'});updKap();loadCode();advance()};
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.code==='KeyL'||e.key==='l'||e.key==='L')){e.preventDefault();openTeacher()}});
+
+/* ===================== EDITOR ===================== */
+let cm;
+if(window.CodeMirror){cm=CodeMirror($('ed'),{mode:'python',lineNumbers:true,indentUnit:4,tabSize:4,indentWithTabs:false,extraKeys:{Tab:c=>c.somethingSelected()?c.execCommand('indentMore'):c.execCommand('insertSoftTab'),'Shift-Tab':'indentLess',F5:()=>runBtn()}})}
+else{const t=document.createElement('textarea');t.spellcheck=false;$('ed').appendChild(t);cm={getValue:()=>t.value,setValue:v=>t.value=v,on:(e,f)=>t.addEventListener('input',f),addLineClass(){},removeLineClass(){},refresh(){}};
+ t.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();t.setRangeText('    ',t.selectionStart,t.selectionEnd,'end')}})}
+cm.on('change',()=>{S.code['c'+S.ch]=cm.getValue();save();clearErr()});
+function setCode(v){cm.setValue(v);S.code['c'+S.ch]=v}
+function loadCode(){cm.setValue(S.code['c'+S.ch]||'')}
+let errLine=null;function clearErr(){if(errLine!=null&&cm.removeLineClass){cm.removeLineClass(errLine,'background','errline');errLine=null}}
+let task=null,taskI=-1;
+function setTask(st,i){task=st;taskI=i;$('task').classList.toggle('on',!!st);$('task').classList.toggle('opt',!!(st&&st.opt));
+ $('taskTx').innerHTML=st?`<span class="tag ${st.opt?'z':''}">${st.opt?'⭐ Zusatzaufgabe':'Pflichtaufgabe'}</span>`+st.task:'';$('taskSt').textContent='';$('taskSt').className='st';
+ if(st&&cm.refresh)setTimeout(()=>cm.refresh(),0)}
+$('bReset').onclick=()=>{const c=chap();for(let j=idx();j>=0;j--){const s=c.steps[j];if(s&&s.t==='code'&&s.start!=null){setCode(s.start);return}}};
+
+/* ===================== PYTHON (Skulpt, TigerJython-Stil) ===================== */
+const OUT=$('out');let running=false,stopReq=false,curR=null,quiet=false,autoIn=null;
+function outAdd(t,cls){if(quiet)return;const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t;OUT.appendChild(s);while(OUT.textContent.length>40000&&OUT.firstChild)OUT.removeChild(OUT.firstChild);OUT.scrollTop=OUT.scrollHeight}
+function askInput(p){if(autoIn)return Promise.resolve(autoIn.length?String(autoIn.shift()):'0');
+ return new Promise((res,rej)=>{$('inP').textContent=p||'Eingabe:';$('inV').value='';$('mIn').classList.add('on');setTimeout(()=>$('inV').focus(),30);
+ const fin=ok=>{$('mIn').classList.remove('on');$('inO').onclick=$('inC').onclick=$('inV').onkeydown=null;ok?res($('inV').value):rej(new Error('ABBRUCH'))};
+ $('inO').onclick=()=>fin(true);$('inC').onclick=()=>fin(false);$('inV').onkeydown=e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)}})}
+function conv(s){const t=s.trim();if(/^[-+]?\d+$/.test(t))return new Sk.builtin.int_(parseInt(t,10));if(/^[-+]?(\d+\.\d*|\.\d+)([eE][-+]?\d+)?$/.test(t))return new Sk.builtin.float_(parseFloat(t));return new Sk.builtin.str(s)}
+
+/* ---------- GPanel ---------- */
+const GP={c:$('gp'),x0:0,x1:1,y0:0,y1:1,px:0,py:0,col:'#000000',lw:1,log:[],H:{},keys:[],waiters:[],active:false,busy:false,last:0,
+ init(a){const c=this.c;if(!quiet)showOut('gp');const r=c.getBoundingClientRect();c.width=Math.max(200,r.width||400)*devicePixelRatio;c.height=Math.max(200,r.height||300)*devicePixelRatio;this.g=c.getContext('2d');
+  [this.x0,this.x1,this.y0,this.y1]=a.length>=4?a:[0,1,0,1];this.g.fillStyle='#fff';this.g.fillRect(0,0,c.width,c.height);this.col='#000000';this.lw=1;this.px=this.py=0;this.active=true},
+ X(x){return (x-this.x0)/(this.x1-this.x0)*this.c.width},Y(y){return this.c.height-(y-this.y0)/(this.y1-this.y0)*this.c.height},
+ S(r){return Math.abs(r/(this.x1-this.x0)*this.c.width)},
+ hex(v){const g=this.g||this.c.getContext('2d');g.fillStyle='#000';g.fillStyle=v;return g.fillStyle},
+ color(a){if(a.length>=3)return this.hex(`rgb(${a[0]},${a[1]},${a[2]})`);return this.hex(String(a[0]))},
+ run(n,a){if(!this.g&&!['makeGPanel','makeColor'].includes(n))this.init([0,1,0,1]);const g=this.g;
+  if(g){g.strokeStyle=g.fillStyle=this.col;g.lineWidth=this.lw*devicePixelRatio}
+  this.log.push({n,a,col:this.col,px:this.px,py:this.py});
+  const path=(pts,fill)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(this.X(p[0]),this.Y(p[1])):g.moveTo(this.X(p[0]),this.Y(p[1])));g.closePath();fill?g.fill():g.stroke()};
+  switch(n){
+   case 'makeGPanel':this.init(a);break;
+   case 'line':g.beginPath();g.moveTo(this.X(a[0]),this.Y(a[1]));g.lineTo(this.X(a[2]),this.Y(a[3]));g.stroke();break;
+   case 'pos':case 'move':this.px=a[0];this.py=a[1];break;
+   case 'draw':g.beginPath();g.moveTo(this.X(this.px),this.Y(this.py));g.lineTo(this.X(a[0]),this.Y(a[1]));g.stroke();this.px=a[0];this.py=a[1];break;
+   case 'point':g.fillRect(this.X(a[0])-1,this.Y(a[1])-1,2*devicePixelRatio,2*devicePixelRatio);break;
+   case 'rectangle':case 'fillRectangle':{let p;if(a.length>=4)p=[[a[0],a[1]],[a[2],a[1]],[a[2],a[3]],[a[0],a[3]]];else{const w=a[0]/2,h=a[1]/2;p=[[this.px-w,this.py-h],[this.px+w,this.py-h],[this.px+w,this.py+h],[this.px-w,this.py+h]]}path(p,n[0]==='f');break}
+   case 'triangle':case 'fillTriangle':path([[a[0],a[1]],[a[2],a[3]],[a[4],a[5]]],n[0]==='f');break;
+   case 'polygon':case 'fillPolygon':path(a[0],n[0]==='f');break;
+   case 'circle':case 'fillCircle':g.beginPath();g.arc(this.X(this.px),this.Y(this.py),this.S(a[0]),0,2*Math.PI);n[0]==='f'?g.fill():g.stroke();break;
+   case 'ellipse':case 'fillEllipse':g.beginPath();g.ellipse(this.X(this.px),this.Y(this.py),this.S(a[0]/2),this.S(a[1]/2),0,0,2*Math.PI);n[0]==='f'?g.fill():g.stroke();break;
+   case 'arc':case 'fillArc':{const cx=this.X(this.px),cy=this.Y(this.py),r=this.S(a[0]),s=-a[1]*Math.PI/180,e=-(a[1]+a[2])*Math.PI/180;g.beginPath();if(n[0]==='f')g.moveTo(cx,cy);g.arc(cx,cy,r,s,e,a[2]>0);if(n[0]==='f'){g.closePath();g.fill()}else g.stroke();break}
+   case 'setColor':this.col=this.color(a);break;
+   case 'lineWidth':this.lw=a[0];break;
+   case 'bgColor':g.fillStyle=this.color(a);g.fillRect(0,0,this.c.width,this.c.height);break;
+   case 'clear':g.fillStyle='#fff';g.fillRect(0,0,this.c.width,this.c.height);break;
+   case 'text':g.font=(14*devicePixelRatio)+'px Inter,sans-serif';if(a.length>=3)g.fillText(String(a[2]),this.X(a[0]),this.Y(a[1]));else g.fillText(String(a[0]),this.X(this.px),this.Y(this.py));break;
+   case 'makeColor':return a.length>=3?this.hex(`rgb(${a[0]},${a[1]},${a[2]})`):this.hex(String(a[0]));
+   case 'getPixelColor':{if(!g)return '#ffffff';const d=g.getImageData(Math.round(this.X(a[0])),Math.round(this.Y(a[1])),1,1).data;return '#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('')}
+   case 'getKeyCode':{const k=this.keys.length?this.keys.shift():0;return k}
+   case 'kbhit':return this.keys.length>0;
+  }
+  return null},
+ keyWait(){return new Promise((res,rej)=>{if(this.keys.length)return res(this.keys.shift());this.waiters.push({res,rej})})},
+ key(code){if(this.waiters.length)this.waiters.shift().res(code);else{this.keys.push(code);if(this.keys.length>50)this.keys.shift()}if(this.H.keyPressed)this.fire('keyPressed',[code],true)},
+ world(e){const r=this.c.getBoundingClientRect();return [this.x0+(e.clientX-r.left)/r.width*(this.x1-this.x0),this.y1-(e.clientY-r.top)/r.height*(this.y1-this.y0)]},
+ async fire(name,args,force){const f=this.H[name];if(!f)return;if(this.busy&&!force)return;this.busy=true;
+  try{await Sk.misceval.asyncToPromise(()=>Sk.misceval.callsimOrSuspend(f,...args.map(v=>Number.isInteger(v)&&name==='keyPressed'?new Sk.builtin.int_(v):new Sk.builtin.float_(v))))}
+  catch(e){outAdd('\n'+String(e)+'\n','e');this.H={}}
+  this.busy=false;recheck()},
+ stop(){this.H={};this.active=false;this.waiters.forEach(w=>w.rej(new Error('STOP')));this.waiters=[];this.keys=[]}
+};
+window.__GP=GP;
+GP.c.tabIndex=0;
+GP.c.addEventListener('pointerdown',e=>{GP.c.focus();GP.c.setPointerCapture&&GP.c.setPointerCapture(e.pointerId);const [x,y]=GP.world(e);GP.fire('mousePressed',[x,y],true);GP.fire('mouseClicked',[x,y],true)});
+GP.c.addEventListener('pointerup',e=>{const [x,y]=GP.world(e);GP.fire('mouseReleased',[x,y],true)});
+GP.c.addEventListener('pointermove',e=>{const [x,y]=GP.world(e);if(e.buttons&1)GP.fire('mouseDragged',[x,y]);else GP.fire('mouseMoved',[x,y])});
+GP.c.style.touchAction='none';
+const JK={Delete:127,Enter:10};
+document.addEventListener('keydown',e=>{if(!GP.active&&!GP.waiters.length)return;if(e.target.closest&&e.target.closest('.CodeMirror,input,textarea,.modal'))return;if(e.ctrlKey&&e.altKey)return;
+ if(e.key==='F5')return;let code=JK[e.key]||e.keyCode;if(e.key.length===1&&/[a-z]/i.test(e.key))code=e.key.toUpperCase().charCodeAt(0);e.preventDefault();GP.key(code)});
+const GPN=['makeGPanel','line','pos','move','draw','point','rectangle','fillRectangle','triangle','fillTriangle','polygon','fillPolygon','circle','fillCircle','ellipse','fillEllipse','arc','fillArc','setColor','lineWidth','bgColor','clear','text','makeColor','getPixelColor','getKeyCode','kbhit'];
+const MODS={
+ 'src/lib/_gp.js':`var $builtinmodule=function(n){var m={};var G=window.__GP;
+m.cmd=new Sk.builtin.func(function(nm,args){var r=G.run(Sk.ffi.remapToJs(nm),Sk.ffi.remapToJs(args));return r==null?Sk.builtin.none.none$:Sk.ffi.remapToPy(r)});
+m.on=new Sk.builtin.func(function(k,f){G.H[Sk.ffi.remapToJs(k)]=f;return Sk.builtin.none.none$});
+m.keywait=new Sk.builtin.func(function(){if(!G.g)G.init([0,1,0,1]);return Sk.misceval.promiseToSuspension(G.keyWait().then(function(c){return new Sk.builtin.int_(c)}))});
+m.delay=new Sk.builtin.func(function(ms){return Sk.misceval.promiseToSuspension(new Promise(function(r){setTimeout(function(){r(Sk.builtin.none.none$)},Sk.ffi.remapToJs(ms))}))});return m;}`,
+ 'src/lib/gpanel.py':'import _gp\n'+GPN.filter(n=>n!=='makeGPanel').map(n=>`def ${n}(*a, **k):\n    return _gp.cmd("${n}", list(a))\n`).join('')+
+  'def makeGPanel(*a, **k):\n    _gp.cmd("makeGPanel", list(a))\n    for n in k:\n        _gp.on(n, k[n])\ndef getKeyCodeWait():\n    return _gp.keywait()\ndef delay(ms):\n    _gp.delay(ms)\ndef title(t):\n    pass\ndef enableRepaint(b):\n    pass\ndef repaint():\n    pass\n',
+ 'src/lib/_vfsjs.js':`var $builtinmodule=function(n){var m={};m.get=new Sk.builtin.func(function(k){var v=window.VFS[Sk.ffi.remapToJs(k)];return v===undefined?Sk.builtin.none.none$:new Sk.builtin.str(v)});m.put=new Sk.builtin.func(function(k,v){window.__vput(Sk.ffi.remapToJs(k),Sk.ffi.remapToJs(v));return Sk.builtin.none.none$});return m;}`,
+ 'src/lib/_vfs.py':`import _vfsjs
+class VFile:
+    def __init__(self, name, mode):
+        self.name = name
+        self.mode = mode
+        self.closed = False
+        self.p = 0
+        self.c = ""
+        if mode[0] == "r":
+            c = _vfsjs.get(name)
+            if c is None:
+                raise IOError("[Errno 2] Datei nicht gefunden: '" + name + "'")
+            self.c = c
+        elif mode[0] == "w":
+            _vfsjs.put(name, "")
+        elif mode[0] == "a":
+            if _vfsjs.get(name) is None:
+                _vfsjs.put(name, "")
+    def read(self):
+        r = self.c[self.p:]
+        self.p = len(self.c)
+        return r
+    def readline(self):
+        i = self.c.find("\\n", self.p)
+        if i < 0:
+            i = len(self.c) - 1
+        r = self.c[self.p:i+1]
+        self.p = i + 1
+        return r
+    def readlines(self):
+        r = []
+        while self.p < len(self.c):
+            r.append(self.readline())
+        return r
+    def write(self, s):
+        if self.mode[0] == "r":
+            raise IOError("Datei ist nur zum Lesen geoeffnet")
+        _vfsjs.put(self.name, _vfsjs.get(self.name) + str(s))
+    def close(self):
+        self.closed = True
+    def __iter__(self):
+        return iter(self.readlines())
+    def __enter__(self):
+        return self
+    def __exit__(self, a, b, c):
+        self.close()
+def vopen(name, mode="r"):
+    return VFile(name, mode)
+`};
+window.__vput=(k,v)=>{VFS[k]=v;if(!FILES[k]||FILES[k]!==v){S.vfs[k]=v;save()}};
+function showOut(w){$('outw').classList.toggle('gpon',w==='gp')}
+const ERRDE={NameError:'Name nicht definiert',SyntaxError:'Syntaxfehler',IndentationError:'Einrückungsfehler',TypeError:'Falscher Datentyp',ValueError:'Ungültiger Wert',ZeroDivisionError:'Division durch null',IndexError:'Index außerhalb der Liste',KeyError:'Schlüssel nicht gefunden',AttributeError:'Attribut/Methode existiert nicht',ImportError:'Modul nicht gefunden',IOError:'Datei-Fehler'};
+async function runPy(code,opts={}){
+ if(!window.Sk){outAdd('Python konnte nicht geladen werden. Prüfe die Internetverbindung (cdn.jsdelivr.net muss erreichbar sein).\n','e');return null}
+ quiet=!!opts.quiet;autoIn=opts.inputs?[...opts.inputs]:null;
+ if(!quiet){OUT.textContent='';$('bStop').disabled=false;$('bRun').disabled=true;showOut('out')}
+ GP.stop();GP.g=null;GP.log=[];if(opts.keys)GP.keys=[...opts.keys];stopReq=false;running=true;clearErr();
+ const inputs=[];const r={code,out:'',err:null,g:{},inputs,gp:GP.log,vfs:VFS};curR=r;
+ Sk.configure({output:t=>{r.out+=t;outAdd(t)},read:f=>{if(MODS[f])return MODS[f];if(Sk.builtinFiles&&Sk.builtinFiles.files[f]!==undefined)return Sk.builtinFiles.files[f];throw new Sk.builtin.ImportError('Modul nicht gefunden: '+f)},__future__:Sk.python2,execLimit:Number.POSITIVE_INFINITY,yieldLimit:60});
+ const mk=raw=>new Sk.builtin.func(function(p){const pr=p===undefined?'':Sk.ffi.remapToJs(p);return Sk.misceval.promiseToSuspension(askInput(String(pr)).then(s=>{const v=raw?new Sk.builtin.str(s):conv(s);inputs.push({p:String(pr),v:Sk.ffi.remapToJs(v),t:v.tp$name});return v}))});
+ const t0=Date.now();
+ try{
+  const vm=await Sk.misceval.asyncToPromise(()=>Sk.importModule('_vfs',false,true));
+  Sk.builtins.input=mk(false);Sk.builtins.raw_input=mk(true);Sk.builtins.open=vm.$d.vopen;
+  const m=await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code,true),{'*':()=>{if(stopReq)throw new Error('STOP');if(quiet&&Date.now()-t0>8000)throw new Error('STOP')}});
+  for(const k in m.$d){if(k.startsWith('__'))continue;const o=m.$d[k];const t=o&&o.tp$name;if(t==='function'||t==='module'||t==='builtin_function_or_method'||t==='classobj'||t==='type')continue;let v;try{v=Sk.ffi.remapToJs(o)}catch(e){v=null}r.g[k]={v,t}}
+ }catch(e){
+  if(e&&(/STOP|ABBRUCH/.test(e.message||'')||/STOP|ABBRUCH/.test(String(e)))){outAdd('\nProgramm wurde abgebrochen.\n','e');r.err={type:'Stop',msg:''};GP.stop()}
+  else{const tp=e&&e.tp$name?e.tp$name:'Fehler';let msg='';try{msg=e.args&&e.args.v&&e.args.v[0]?Sk.ffi.remapToJs(e.args.v[0]):String(e)}catch(_){msg=String(e)}
+   let ln=null;if(e&&e.traceback){const tb=e.traceback.filter(t=>/stdin/.test(t.filename||''));if(tb.length)ln=tb[tb.length-1].lineno}
+   if(!ln){const mm=/line (\d+)/.exec(String(e));if(mm)ln=+mm[1]}
+   msg=String(msg).replace("name '","Der Name '").replace("' is not defined","' ist nicht definiert");
+   outAdd(`\n${ln?'Zeile '+ln+': ':''}${tp} – ${ERRDE[tp]||''}\n${msg}\n`,'e');r.err={type:tp,msg,line:ln};GP.stop();
+   if(ln&&cm.addLineClass&&!quiet){errLine=ln-1;cm.addLineClass(errLine,'background','errline')}}
+ }
+ running=false;autoIn=null;quiet=false;$('bStop').disabled=true;$('bRun').disabled=false;
+ if(GP.active&&Object.keys(GP.H).length&&!opts.quiet){$('bStop').disabled=false;outAdd('(GPanel wartet auf Maus/Tastatur – Stopp beendet das Programm)\n','i')}
+ return r;
+}
+window.__runPy=runPy;
+let lastR=null;
+async function pass(t,i){$('taskSt').textContent='✔ Aufgabe gelöst!';$('taskSt').className='st ok';setTask(null);
+ (S.progs[S.ch]=S.progs[S.ch]||[]).push({task:strip(t.task).slice(0,140),code:cm.getValue()});if(t.opt)star(i);save();
+ add({k:'me',x:'✔ Programm läuft: '+strip(t.task).slice(0,70)+(strip(t.task).length>70?'…':'')});
+await say('K',t.ok||['Läuft! Sehr gut.','Top, das passt.','Genau so. Weiter geht’s.','Sauber programmiert!'][Math.floor(Math.random()*4)]);done()}
+function evalTask(r){if(!task||!r)return;const t=task,i=taskI;let res;try{res=t.check(r)}catch(e){res='Prüfung fehlgeschlagen ('+e.message+')'}
+ if(res===true)pass(t,i);else $('taskSt').textContent='Noch nicht ganz: '+res}
+function recheck(){if(task&&lastR&&task.ev)evalTask(lastR)}
+async function runBtn(){if(running)return;const r=await runPy(cm.getValue());lastR=r;evalTask(r)}
+$('bRun').onclick=runBtn;$('bStop').onclick=()=>{stopReq=true;GP.stop();if(!running){$('bStop').disabled=true;outAdd('\nProgramm beendet.\n','i')}};
+document.addEventListener('keydown',e=>{if(e.key==='F5'){e.preventDefault();runBtn()}if(e.key==='Escape')closeM()});
+
+/* ===================== SELBSTTEST (Lehrkraft) ===================== */
+async function selfTest(){const rep=[];const saveVFS=JSON.stringify(VFS);
+ for(const c of CH){if(c.todo)continue;for(let j=0;j<c.steps.length;j++){const st=c.steps[j];if(st.t!=='code'||st.sol==null)continue;
+  Object.assign(VFS,JSON.parse(saveVFS));
+  const r=await runPy(st.sol,{quiet:true,inputs:st.tin||[],keys:st.tkeys});
+  if(st.tev){for(const ev of st.tev){if(ev[0]==='key'){GP.key(ev[1]);await sleep(40)}else await GP.fire(ev[0],ev.slice(1),true)}await sleep(60)}
+  let res;try{res=st.check(r)}catch(e){res='EXC '+e.message}
+  if(res===true&&st.expectErr)res=true;
+  rep.push([c.nr,j,res===true?'OK':String(res),r.out.slice(0,80).replace(/\n/g,'|')]);GP.stop()}}
+ Object.keys(VFS).forEach(k=>delete VFS[k]);Object.assign(VFS,JSON.parse(saveVFS));
+ window.__rep=rep;return rep}
+window.__selfTest=selfTest;
+$('ltTest').onclick=async()=>{$('ltBody').innerHTML='<p>Selbsttest läuft …</p>';const rep=await selfTest();const bad=rep.filter(x=>x[2]!=='OK');
+ $('ltBody').innerHTML=`<p>${rep.length-bad.length} von ${rep.length} Musterlösungen bestehen die Prüfung.</p>`+bad.map(x=>`<pre>Kap ${x[0]} Schritt ${x[1]}: ${esc(x[2])}\n${esc(x[3])}</pre>`).join('')};
+
+/* ===================== SPIELSTAND (Code, QR, Link) ===================== */
+const OPTS=[];CH.forEach(c=>c.steps.forEach((s,j)=>{if(s.opt)OPTS.push(c.nr+'-'+j)}));
+const SB=Math.max(24,OPTS.length),B32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',NB=2+5+7+18+SB+8,NC=Math.ceil(NB/5);
+function cks(v){let c=7;while(v>0n){c=(c*31+Number(v&255n))%251;v>>=8n}return c}
+function makeCode(){let v=0n;const put=(x,b)=>{v=(v<<BigInt(b))|(BigInt(x)&((1n<<BigInt(b))-1n))};
+ put(1,2);put(S.ch,5);put(Math.min(127,idx()),7);let dm=0n;S.done.forEach(n=>dm|=1n<<BigInt(n-1));put(dm,18);let sm=0n;OPTS.forEach((k,i)=>{if(S.stars[k])sm|=1n<<BigInt(i)});put(sm,SB);put(cks(v),8);
+ let s='';for(let i=0;i<NC;i++){s=B32[Number(v&31n)]+s;v>>=5n}return s.match(/.{1,4}/g).join('-')}
+function readCode(str){const t=String(str).toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/I/g,'1');if(t.length!==NC)return null;let v=0n;
+ for(const ch of t){const i=B32.indexOf(ch);if(i<0)return null;v=(v<<5n)|BigInt(i)}
+ const get=b=>{const x=v&((1n<<BigInt(b))-1n);v>>=BigInt(b);return x};const cs=Number(get(8));if(cks(v)!==cs)return null;
+ const sm=get(SB),dm=get(18),ix=Number(get(7)),ch=Number(get(5)),ver=Number(get(2));if(ver!==1||!CH.find(c=>c.nr===ch))return null;
+ const done=CH.map(c=>c.nr).filter(n=>dm&(1n<<BigInt(n-1)));const stars={};OPTS.forEach((k,i)=>{if(sm&(1n<<BigInt(i)))stars[k]=1});return {ch,idx:ix,done,stars}}
+function rebuild(n,upto){const c=CH.find(x=>x.nr===n);const lg=[],cl=[];
+ c.steps.slice(0,upto).forEach((st,j)=>{if(st.t==='m')lg.push({k:'m',w:st.w,x:st.x});else if(st.t==='sys')lg.push({k:'sys',x:st.x});else if(st.t==='doc')lg.push({k:'doc',w:st.w||'F',title:st.title,html:st.html});
+  else if(st.t==='info')lg.push({k:'info',title:st.title,x:st.x});else if(st.t==='clue'){lg.push({k:'clue',x:st.x});cl.push(st.x)}
+  else if(st.q){lg.push({k:'m',w:st.w||'F',x:(st.t==='log'?'📓 ':'')+st.q});S.q[n+'-'+j]=1}
+  else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}});
+ S.logs[n]=lg;S.clues[n]=cl}
+function applyState(o,extra){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
+ S.done=o.done;S.stars=o.stars;S.ch=o.ch;S.unl=[...new Set([1,o.ch,...o.done,...o.done.map(n=>n+1)])].filter(n=>CH.find(c=>c.nr===n));
+ o.done.forEach(n=>{const c=CH.find(x=>x.nr===n);const e=c.steps.findIndex(s=>s.t==='end');S.idx[n]=e;rebuild(n,e)});
+ const c=CH.find(x=>x.nr===o.ch);const ix=Math.min(o.idx,c.steps.length-1);S.idx[o.ch]=ix;rebuild(o.ch,ix);
+ S.logs[o.ch].push({k:'sys',x:'Spielstand geladen ✔'});Object.assign(VFS,FILES,S.vfs);save();closeM();updAkte();updStars();updKap();renderLog();loadCode();advance()}
+const b64u={enc:u=>{let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}};
+async function pack(obj){const raw=new TextEncoder().encode(JSON.stringify(obj));if(!window.CompressionStream)return 'j'+b64u.enc(raw);
+ const s=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u.enc(new Uint8Array(await new Response(s).arrayBuffer()))}
+async function unpack(t){let u=b64u.dec(t.slice(1));if(t[0]==='z'){const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));u=new Uint8Array(await new Response(s).arrayBuffer())}return JSON.parse(new TextDecoder().decode(u))}
+const WEB=/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname);
+const BASE=WEB?location.origin+location.pathname:(typeof HOME_URL!=='undefined'?HOME_URL:'');
+function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return ''}}
+function openSave(){const code=makeCode();$('svCode').textContent=code;$('svMsg').textContent='';
+ const qtext=BASE?BASE+'#c='+code.replace(/-/g,''):code;$('svQr').innerHTML=window.qrcode?qrSvg(qtext):'';$('svLink').hidden=!BASE;openM('mSave')}
+$('bSave').onclick=openSave;
+$('svCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('svCode').textContent);$('svCopy').textContent='Kopiert ✔'}catch(e){$('svCopy').textContent='Bitte abschreiben'}setTimeout(()=>$('svCopy').textContent='Code kopieren',2000)};
+$('svLink').onclick=async()=>{const p=await pack({c:makeCode(),lb:S.lb,progs:S.progs,vfs:S.vfs});const url=BASE+'#s='+p;
+ try{await navigator.clipboard.writeText(url);$('svMsg').textContent='Link kopiert. Schick ihn dir z. B. per Mail. Er enthält auch dein Logbuch.'}catch(e){$('svMsg').textContent='Kopieren nicht möglich.'}};
+let pending=null;
+async function tryLoad(str){str=String(str).trim();let o=null,extra=null;
+ const m=/#?([cs])=([\w-]+)/.exec(str);
+ try{if(m&&m[1]==='s'){extra=await unpack(m[2]);o=readCode(extra.c)}else o=readCode(m?m[2]:str)}catch(e){o=null}
+ if(!o){$('svMsg').textContent='Dieser Code ist ungültig. Bitte genau prüfen (Bindestriche sind egal).';return}
+ const has=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3);
+ if(has&&pending!==str){pending=str;$('svMsg').textContent='Achtung: Dein aktueller Spielstand auf diesem Rechner wird ersetzt. Zum Bestätigen nochmal auf „Laden“ klicken.';return}
+ pending=null;applyState(o,extra)}
+window.__save={makeCode,readCode,tryLoad};$('svLoad').onclick=()=>tryLoad($('svIn').value);$('svIn').onkeydown=e=>{if(e.key==='Enter')tryLoad($('svIn').value)};
+
+/* ===================== START ===================== */
+if(!S.unl.includes(S.ch))S.ch=1;
+if(location.hash==='#schnell')fast=true;
+updAkte();updKap();updStars();renderLog();loadCode();advance();
+if(/^#[cs]=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}
+ const has=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3);if(!has)tryLoad(h);else{openSave();$('svIn').value=h;$('svMsg').textContent='Aus dem Link wurde ein Spielstand erkannt. Auf „Laden“ klicken, um ihn zu übernehmen.'}}
+}
