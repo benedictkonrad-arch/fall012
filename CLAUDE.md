@@ -51,6 +51,7 @@ Schritttypen in `steps`:
 | `sys` | graue Systemzeile | `x` |
 | `doc` | Dokumentkarte | `title`, `html` (`'PLAN'` = Grundriss-SVG) |
 | `info` | blauer Kasten „Kurz erklärt“, landet auch im Logbuch | `title`, `x` |
+| `video` | Video als Nachricht einer Figur, zählt nicht als eigene Schrittnummer | `src` (Datei oder YouTube-Link), `title`, `w`, optional `poster`, `untertitel` (.vtt) |
 | `clue` | neue Spur für die Akte | `x` |
 | `reply` | Antwortknöpfe ohne richtig/falsch | `o: [[text, {w, x}], …]` |
 | `ask` | Freitextfrage | `q`, `a` (Liste erlaubter Antworten) oder `fn(v)`, `exact`, `no`, `hints`, `sol` |
@@ -97,6 +98,9 @@ Aufgaben mit Maus/Tastatur-Callbacks bekommen `ev: 1`, dann wird nach jedem Erei
   Base32 ohne verwechselbare Zeichen. **Vorsicht:** Neue Zusatzaufgaben oder umsortierte Schritte verändern,
   was ein bereits ausgegebener Code bedeutet. Neue Schritte möglichst ans Kapitelende vor `end` setzen,
   neue Zusatzaufgaben möglichst in neue Kapitel. Wenn sich das Format ändert, die Versionsbits in `makeCode`/`readCode` hochzählen.
+- **Videos sind ausgenommen:** `engine.js` hängt `video`-Schritte beim Start an den Schritt davor (`st.vids`). Sie haben
+  keine eigene Schrittnummer und dürfen deshalb überall außer als erster Schritt eines Kapitels ergänzt oder entfernt
+  werden, ohne dass Codes, Sterne oder Logbuch verrutschen. Diese Logik nicht entfernen.
 - Link mit Logbuch: `#s=` + deflate + base64url. QR-Code: `#c=CODE`.
 
 ## Lehrerversion
@@ -128,8 +132,8 @@ Es gibt noch einen alten Branch `gh-pages` mit demselben Stand. Er wird nicht ge
 - Kleine Videodateien (MP4, H.264, möglichst unter 20 MB, ideal 720p) in `assets/video/` ablegen und relativ
   einbinden. GitHub erlaubt höchstens 100 MB pro Datei. Für größere Videos YouTube ohne Cookies
   (`youtube-nocookie.com`) oder eine andere Plattform verwenden.
-- Am besten als neuer Schritttyp `video` (Felder z. B. `src`, `title`, `poster`, `w`), der im Chat wie eine
-  Nachricht mit eingebettetem `<video controls playsinline preload="metadata">` erscheint und im Chatverlauf
-  gespeichert wird (in `bubble()` und `rebuild()` ergänzen).
+- Einbinden mit dem Schritttyp `video` (Anleitung in der README). Darstellung: `vidHtml()`/`bubble()`, Ablauf: `next()`,
+  Wiederherstellung aus einem Code: `rebuild()`. YouTube-Links werden über `youtube-nocookie.com` eingebettet.
+- Fehlt die Datei, erscheint im Chat ein Hinweis statt des Players. `check.js` meldet das als HINWEIS, nicht als Fehler.
 - Untertitel (WebVTT, `<track>`) mitliefern, damit es auch ohne Ton im Klassenzimmer geht.
 - Videos dürfen die Auflösung nicht vorwegnehmen. Keine echten Personen ohne deren Einwilligung zeigen.

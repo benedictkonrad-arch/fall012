@@ -8,6 +8,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NOPE=['Hm, das passt noch nicht.','Nicht ganz. Schau nochmal genau hin.','Leider falsch. Probier’s nochmal, oder hol dir einen Tipp.','Knapp daneben ist auch vorbei. 😉'];
 const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 
+/* ===================== VIDEOS ===================== */
+/* Videos bekommen KEINE eigene Schrittnummer: Sie werden hier an den Schritt davor gehängt (st.vids).
+   So bleiben Spielstand-Codes, Sterne und Logbuch gültig, wenn ein Video dazukommt oder wegfällt. */
+CH.forEach(c=>{const out=[];c.steps.forEach(s=>{if(s.t!=='video')out.push(s);else if(out.length){const p=out[out.length-1];(p.vids=p.vids||[]).push(s)}});c.steps=out});
+const vidE=s=>({k:'video',w:s.w||'F',src:s.src,title:s.title,poster:s.poster,untertitel:s.untertitel});
+const ytId=u=>{const m=/^https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?![\w-])/.exec(u);return m?m[1]:null};
+function vidHtml(e){const y=ytId(e.src);
+ const pl=y?`<iframe src="https://www.youtube-nocookie.com/embed/${y}?rel=0" title="${esc(e.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+  :`<video controls playsinline preload="metadata" src="${esc(e.src)}" aria-label="${esc(e.title)}"${e.poster?` poster="${esc(e.poster)}"`:''}>${e.untertitel?`<track kind="subtitles" src="${esc(e.untertitel)}" srclang="de" label="Deutsch" default>`:''}</video>`;
+ return `<div class="vid"><h4>🎬 ${esc(e.title)}</h4>${pl}</div>`}
+
 /* ===================== ZUSTAND ===================== */
 let S;const KEY='fall012-v2';
 function fresh(){return {ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},code:{},hint:{},q:{},stars:{},lb:{},progs:{},vfs:{}}}
@@ -34,14 +45,17 @@ function bubble(e){
  if(e.k==='info')return `<div class="info"><h5>📘 Kurz erklärt: ${esc(e.title)}</h5>${md(e.x)}</div>`;
  if(e.k==='me')return `<div class="row me"><div class="bub">${md(e.x)}</div></div>`;
  const w=WHO[e.w]||WHO.L;
- const body=e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(e.x);
- return `<div class="row"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
+ const body=e.k==='video'?vidHtml(e):e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(e.x);
+ return `<div class="row${e.k==='video'?' vrow':''}"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
 }
 /* Automatisch nach unten scrollen */
 let stick=true;
-function down(){LOG.scrollTop=LOG.scrollHeight;requestAnimationFrame(()=>{LOG.scrollTop=LOG.scrollHeight;setTimeout(()=>{LOG.scrollTop=LOG.scrollHeight},60)})}
+const playing=()=>[...LOG.querySelectorAll('video')].some(v=>!v.paused&&!v.ended);
+function down(){const d=()=>{if(!playing())LOG.scrollTop=LOG.scrollHeight};d();requestAnimationFrame(()=>{d();setTimeout(d,60)})}
 LOG.addEventListener('scroll',()=>{stick=LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<60});
 if(window.ResizeObserver)new ResizeObserver(()=>{if(stick)down()}).observe(LOG);
+/* Fehlt die Videodatei: Hinweis statt kaputtem Player (error-Ereignisse steigen nicht auf, daher capture) */
+LOG.addEventListener('error',e=>{if(e.target.tagName!=='VIDEO')return;const d=document.createElement('div');d.className='novid';d.textContent='Dieses Video ist gerade nicht verfügbar. Kein Problem: Du kannst ohne das Video weiterermitteln.';e.target.replaceWith(d);if(stick)down()},true);
 new MutationObserver(()=>{stick=true;down()}).observe(COMP,{childList:true});
 new MutationObserver(()=>{if(stick)down()}).observe($('typing'),{childList:true,characterData:true,subtree:true});
 function add(e){logArr().push(e);save();LOG.insertAdjacentHTML('beforeend',bubble(e));stick=true;down()}
@@ -64,7 +78,7 @@ async function advance(){
   show(st,i,my);return;
  }
 }
-function next(){S.idx[S.ch]=idx()+1;save()}
+function next(){const st=chap().steps[idx()];S.idx[S.ch]=idx()+1;save();((st&&st.vids)||[]).forEach(v=>add(vidE(v)))}
 function done(){next();advance()}
 function addClue(x){const a=(S.clues[S.ch]=S.clues[S.ch]||[]);if(!a.includes(x))a.push(x);save();updAkte()}
 async function say(w,x){await typing(w,x.length);add({k:'m',w,x})}
@@ -166,9 +180,13 @@ $('kapGo').onclick=()=>{const v=$('kapCode').value.trim().toUpperCase();if(!v)re
  const c=CH.find(c=>c.code===v);if(c){if(!S.unl.includes(c.nr))S.unl.push(c.nr);save();updKap();$('kapMsg').textContent='Kapitel '+c.nr+' freigeschaltet.'}else $('kapMsg').textContent='Dieser Code passt zu keinem Kapitel.'};
 function resetChap(n){delete S.idx[n];delete S.logs[n];delete S.clues[n];delete S.progs[n];Object.keys(S.q).forEach(k=>{if(k.startsWith(n+'-'))delete S.q[k]});Object.keys(S.code).forEach(k=>{if(k.startsWith('started'+n+'-')||k==='c'+n)delete S.code[k]});save();updAkte()}
 $('kapReset').onclick=()=>{if($('kapReset').dataset.sure!=='1'){$('kapReset').dataset.sure='1';$('kapReset').textContent='Wirklich? Nochmal klicken';return}$('kapReset').dataset.sure='';$('kapReset').textContent='Kapitel neu starten';resetChap(S.ch);goChap(S.ch)};
+/* Alles zurücksetzen: zweiter Klick nötig, ein versehentlicher Doppelklick zählt nicht. Neu laden räumt auch Python und Dateien auf. */
+let allT=0;const allOff=()=>{allT=0;$('allReset').textContent='Alles zurücksetzen';$('kapMsg').textContent=''};
+$('allReset').onclick=()=>{if(!allT){allT=Date.now();$('allReset').textContent='Ja, alles löschen';$('kapMsg').textContent='Achtung: Alle Kapitel, Sterne, Spuren, Programme und dein Logbuch werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Über 💾 kannst du vorher deinen Spielstand sichern.';return}
+ if(Date.now()-allT<800)return;S=fresh();save();location.reload()};
 const openM=id=>{$(id).classList.add('on')};const closeM=()=>document.querySelectorAll('.modal.on').forEach(m=>{if(m.id!=='mIn')m.classList.remove('on')});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);
-$('bKap').onclick=()=>{updKap();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
+$('bKap').onclick=()=>{allOff();updKap();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
 /* Trennleiste zwischen Chat und Python-Fenster */
 const MAIN=document.querySelector('.main');
 try{const w=localStorage.getItem('fall012-cw'),h=localStorage.getItem('fall012-chh');if(w)MAIN.style.setProperty('--cw',w);if(h)MAIN.style.setProperty('--chh',h)}catch(e){}
@@ -287,7 +305,7 @@ GP.c.addEventListener('pointerup',e=>{const [x,y]=GP.world(e);GP.fire('mouseRele
 GP.c.addEventListener('pointermove',e=>{const [x,y]=GP.world(e);if(e.buttons&1)GP.fire('mouseDragged',[x,y]);else GP.fire('mouseMoved',[x,y])});
 GP.c.style.touchAction='none';
 const JK={Delete:127,Enter:10};
-document.addEventListener('keydown',e=>{if(!GP.active&&!GP.waiters.length)return;if(e.target.closest&&e.target.closest('.CodeMirror,input,textarea,.modal'))return;if(e.ctrlKey&&e.altKey)return;
+document.addEventListener('keydown',e=>{if(!GP.active&&!GP.waiters.length)return;if(e.target.closest&&e.target.closest('.CodeMirror,input,textarea,video,.modal'))return;if(e.ctrlKey&&e.altKey)return;
  if(e.key==='F5')return;let code=JK[e.key]||e.keyCode;if(e.key.length===1&&/[a-z]/i.test(e.key))code=e.key.toUpperCase().charCodeAt(0);e.preventDefault();GP.key(code)});
 const GPN=['makeGPanel','line','pos','move','draw','point','rectangle','fillRectangle','triangle','fillTriangle','polygon','fillPolygon','circle','fillCircle','ellipse','fillEllipse','arc','fillArc','setColor','lineWidth','bgColor','clear','text','makeColor','getPixelColor','getKeyCode','kbhit'];
 const MODS={
@@ -422,7 +440,8 @@ function rebuild(n,upto){const c=CH.find(x=>x.nr===n);const lg=[],cl=[];
  c.steps.slice(0,upto).forEach((st,j)=>{if(st.t==='m')lg.push({k:'m',w:st.w,x:st.x});else if(st.t==='sys')lg.push({k:'sys',x:st.x});else if(st.t==='doc')lg.push({k:'doc',w:st.w||'F',title:st.title,html:st.html});
   else if(st.t==='info')lg.push({k:'info',title:st.title,x:st.x});else if(st.t==='clue'){lg.push({k:'clue',x:st.x});cl.push(st.x)}
   else if(st.q){lg.push({k:'m',w:st.w||'F',x:(st.t==='log'?'📓 ':'')+st.q});S.q[n+'-'+j]=1}
-  else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}});
+  else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}
+  (st.vids||[]).forEach(v=>lg.push(vidE(v)))});
  S.logs[n]=lg;S.clues[n]=cl}
 function applyState(o,extra){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
  S.done=o.done;S.stars=o.stars;S.ch=o.ch;S.unl=[...new Set([1,o.ch,...o.done,...o.done.map(n=>n+1)])].filter(n=>CH.find(c=>c.nr===n));

@@ -76,6 +76,11 @@ body.dragging{user-select:none;-webkit-user-select:none}html{overflow:hidden}
 .doc{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--head);border-radius:8px;padding:10px 12px;font-size:14px}
 .doc h4{margin:0 0 6px;font-size:13px;text-transform:none;color:var(--mute)}
 .doc table{border-collapse:collapse;font-size:13px;width:100%}.doc td,.doc th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+.vrow{width:92%}.vrow .bub{flex:1;max-width:520px}
+@media(min-width:701px) and (max-width:1000px){.vrow{width:100%;max-width:100%}.vrow .ava{display:none}.vrow .bub{padding:8px}}
+.vid h4{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.vid video,.vid iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
+.novid{border:1px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--mute);padding:10px 12px;font-size:14px}
 .typing{font-size:13px;color:var(--mute);padding:0 16px 6px;min-height:22px}
 .typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin-left:3px;animation:bl 1s infinite}
 .typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
@@ -87,6 +92,7 @@ body.dragging{user-select:none;-webkit-user-select:none}html{overflow:hidden}
 .btn:hover{border-color:var(--ink)}
 .btn.pri{background:var(--head);color:#fff;border-color:var(--head)}
 .btn.hint{color:var(--mute)}
+.btn.danger{color:light-dark(#c0262d,#ff8a8f);border-color:currentColor}
 .in{display:flex;gap:8px}
 .in input{flex:1;font:16px Inter,sans-serif;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -154,7 +160,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 .dlg .h{background:var(--tool);padding:8px 12px;font-weight:600;font-size:14px}
 .dlg .b{padding:14px;display:flex;flex-direction:column;gap:10px}
 .dlg input{font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.dlg .r{display:flex;gap:8px;justify-content:flex-end}
+.dlg .r{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .sheet{width:min(620px,100%);max-height:86vh;overflow:auto}
 .kap{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
 .kap .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--bg);flex:none}
@@ -178,7 +184,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <div class="modal" id="mIn"><div class="dlg"><div class="h">Eingabe</div><div class="b"><label id="inP" for="inV"></label><input id="inV" autocomplete="off"><div class="r"><button class="btn" id="inC">Abbrechen</button><button class="btn pri" id="inO">OK</button></div></div></div></div>
 <div class="modal" id="mKap"><div class="dlg sheet"><div class="h">Kapitel</div><div class="b"><div id="kapList"></div>
  <div class="in"><input id="kapCode" placeholder="Kapitelcode eingeben" autocomplete="off"><button class="btn pri" id="kapGo">Freischalten</button></div><div id="kapMsg" class="qtitle"></div>
- <div class="r"><button class="btn" id="kapReset">Kapitel neu starten</button><button class="btn" data-close>Schließen</button></div></div></div></div>
+ <div class="r"><button class="btn danger" id="allReset">Alles zurücksetzen</button><button class="btn" id="kapReset">Kapitel neu starten</button><button class="btn" data-close>Schließen</button></div></div></div></div>
 <div class="modal" id="mLog"><div class="dlg sheet"><div class="h">📓 Mein Ermittlungslogbuch</div><div class="b lb"><div id="logBody"></div><div class="r"><button class="btn" id="logCopy">Alles kopieren</button><button class="btn" data-close>Schließen</button></div></div></div></div>
 <div class="modal" id="mPin"><div class="dlg"><div class="h">Lehrerversion</div><div class="b"><label for="pinV">Lehrkraft-PIN</label><input id="pinV" type="password" autocomplete="off"><div class="r"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="pinO">Öffnen</button></div></div></div></div>
 <div class="modal" id="mLehr"><div class="dlg sheet" style="width:min(860px,100%)"><div class="h">🎓 Lehrerversion · Lösungen &amp; Steuerung</div><div class="b lt"><div class="in"><select id="ltCh"></select><button class="btn" id="ltAll">Alle Kapitel freischalten</button><button class="btn" id="ltTest">Selbsttest</button></div><div id="ltBody"></div><div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
@@ -245,6 +251,7 @@ const CH=[
  {t:'sys',x:'Montag, 07:42'},
  {t:'m',w:'F',x:'Guten Morgen. Entschuldige die frühe Störung, aber wir haben einen Fall.'},
  {t:'m',w:'F',x:'Hausmeister Brandl hat heute um 6 Uhr im **Serverraum (Raum 0.12)** Blut gefunden. Auf dem Boden, an einem Serverschrank und an der Tür.'},
+ {t:'video',w:'F',src:'assets/video/intro.mp4',title:'Der Serverraum heute Morgen'},
  {t:'m',w:'K',x:'Und niemand weiß, von wem. Der Server ist heute Nacht übrigens auch abgestürzt. Seitdem geht das WLAN nicht. 😬'},
  {t:'m',w:'K',x:'Du bist ab heute unsere IT-Forensik. Rechts (auf dem Handy unten) ist dein Werkzeug: ein Python-Fenster, das funktioniert wie TigerJython.'},
  {t:'m',w:'F',x:'Noch etwas: Führe oben über 📓 dein **Logbuch**. Da landen deine Notizen, Spuren und Programme. Und Aufgaben mit ⭐ sind Zusatzaufgaben für Schnelle.'},
@@ -1132,6 +1139,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NOPE=['Hm, das passt noch nicht.','Nicht ganz. Schau nochmal genau hin.','Leider falsch. Probier’s nochmal, oder hol dir einen Tipp.','Knapp daneben ist auch vorbei. 😉'];
 const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 
+/* ===================== VIDEOS ===================== */
+/* Videos bekommen KEINE eigene Schrittnummer: Sie werden hier an den Schritt davor gehängt (st.vids).
+   So bleiben Spielstand-Codes, Sterne und Logbuch gültig, wenn ein Video dazukommt oder wegfällt. */
+CH.forEach(c=>{const out=[];c.steps.forEach(s=>{if(s.t!=='video')out.push(s);else if(out.length){const p=out[out.length-1];(p.vids=p.vids||[]).push(s)}});c.steps=out});
+const vidE=s=>({k:'video',w:s.w||'F',src:s.src,title:s.title,poster:s.poster,untertitel:s.untertitel});
+const ytId=u=>{const m=/^https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?![\w-])/.exec(u);return m?m[1]:null};
+function vidHtml(e){const y=ytId(e.src);
+ const pl=y?`<iframe src="https://www.youtube-nocookie.com/embed/${y}?rel=0" title="${esc(e.title)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+  :`<video controls playsinline preload="metadata" src="${esc(e.src)}" aria-label="${esc(e.title)}"${e.poster?` poster="${esc(e.poster)}"`:''}>${e.untertitel?`<track kind="subtitles" src="${esc(e.untertitel)}" srclang="de" label="Deutsch" default>`:''}</video>`;
+ return `<div class="vid"><h4>🎬 ${esc(e.title)}</h4>${pl}</div>`}
+
 /* ===================== ZUSTAND ===================== */
 let S;const KEY='fall012-v2';
 function fresh(){return {ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},code:{},hint:{},q:{},stars:{},lb:{},progs:{},vfs:{}}}
@@ -1158,14 +1176,17 @@ function bubble(e){
  if(e.k==='info')return `<div class="info"><h5>📘 Kurz erklärt: ${esc(e.title)}</h5>${md(e.x)}</div>`;
  if(e.k==='me')return `<div class="row me"><div class="bub">${md(e.x)}</div></div>`;
  const w=WHO[e.w]||WHO.L;
- const body=e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(e.x);
- return `<div class="row"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
+ const body=e.k==='video'?vidHtml(e):e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(e.x);
+ return `<div class="row${e.k==='video'?' vrow':''}"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
 }
 /* Automatisch nach unten scrollen */
 let stick=true;
-function down(){LOG.scrollTop=LOG.scrollHeight;requestAnimationFrame(()=>{LOG.scrollTop=LOG.scrollHeight;setTimeout(()=>{LOG.scrollTop=LOG.scrollHeight},60)})}
+const playing=()=>[...LOG.querySelectorAll('video')].some(v=>!v.paused&&!v.ended);
+function down(){const d=()=>{if(!playing())LOG.scrollTop=LOG.scrollHeight};d();requestAnimationFrame(()=>{d();setTimeout(d,60)})}
 LOG.addEventListener('scroll',()=>{stick=LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<60});
 if(window.ResizeObserver)new ResizeObserver(()=>{if(stick)down()}).observe(LOG);
+/* Fehlt die Videodatei: Hinweis statt kaputtem Player (error-Ereignisse steigen nicht auf, daher capture) */
+LOG.addEventListener('error',e=>{if(e.target.tagName!=='VIDEO')return;const d=document.createElement('div');d.className='novid';d.textContent='Dieses Video ist gerade nicht verfügbar. Kein Problem: Du kannst ohne das Video weiterermitteln.';e.target.replaceWith(d);if(stick)down()},true);
 new MutationObserver(()=>{stick=true;down()}).observe(COMP,{childList:true});
 new MutationObserver(()=>{if(stick)down()}).observe($('typing'),{childList:true,characterData:true,subtree:true});
 function add(e){logArr().push(e);save();LOG.insertAdjacentHTML('beforeend',bubble(e));stick=true;down()}
@@ -1188,7 +1209,7 @@ async function advance(){
   show(st,i,my);return;
  }
 }
-function next(){S.idx[S.ch]=idx()+1;save()}
+function next(){const st=chap().steps[idx()];S.idx[S.ch]=idx()+1;save();((st&&st.vids)||[]).forEach(v=>add(vidE(v)))}
 function done(){next();advance()}
 function addClue(x){const a=(S.clues[S.ch]=S.clues[S.ch]||[]);if(!a.includes(x))a.push(x);save();updAkte()}
 async function say(w,x){await typing(w,x.length);add({k:'m',w,x})}
@@ -1290,9 +1311,13 @@ $('kapGo').onclick=()=>{const v=$('kapCode').value.trim().toUpperCase();if(!v)re
  const c=CH.find(c=>c.code===v);if(c){if(!S.unl.includes(c.nr))S.unl.push(c.nr);save();updKap();$('kapMsg').textContent='Kapitel '+c.nr+' freigeschaltet.'}else $('kapMsg').textContent='Dieser Code passt zu keinem Kapitel.'};
 function resetChap(n){delete S.idx[n];delete S.logs[n];delete S.clues[n];delete S.progs[n];Object.keys(S.q).forEach(k=>{if(k.startsWith(n+'-'))delete S.q[k]});Object.keys(S.code).forEach(k=>{if(k.startsWith('started'+n+'-')||k==='c'+n)delete S.code[k]});save();updAkte()}
 $('kapReset').onclick=()=>{if($('kapReset').dataset.sure!=='1'){$('kapReset').dataset.sure='1';$('kapReset').textContent='Wirklich? Nochmal klicken';return}$('kapReset').dataset.sure='';$('kapReset').textContent='Kapitel neu starten';resetChap(S.ch);goChap(S.ch)};
+/* Alles zurücksetzen: zweiter Klick nötig, ein versehentlicher Doppelklick zählt nicht. Neu laden räumt auch Python und Dateien auf. */
+let allT=0;const allOff=()=>{allT=0;$('allReset').textContent='Alles zurücksetzen';$('kapMsg').textContent=''};
+$('allReset').onclick=()=>{if(!allT){allT=Date.now();$('allReset').textContent='Ja, alles löschen';$('kapMsg').textContent='Achtung: Alle Kapitel, Sterne, Spuren, Programme und dein Logbuch werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Über 💾 kannst du vorher deinen Spielstand sichern.';return}
+ if(Date.now()-allT<800)return;S=fresh();save();location.reload()};
 const openM=id=>{$(id).classList.add('on')};const closeM=()=>document.querySelectorAll('.modal.on').forEach(m=>{if(m.id!=='mIn')m.classList.remove('on')});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);
-$('bKap').onclick=()=>{updKap();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
+$('bKap').onclick=()=>{allOff();updKap();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
 /* Trennleiste zwischen Chat und Python-Fenster */
 const MAIN=document.querySelector('.main');
 try{const w=localStorage.getItem('fall012-cw'),h=localStorage.getItem('fall012-chh');if(w)MAIN.style.setProperty('--cw',w);if(h)MAIN.style.setProperty('--chh',h)}catch(e){}
@@ -1411,7 +1436,7 @@ GP.c.addEventListener('pointerup',e=>{const [x,y]=GP.world(e);GP.fire('mouseRele
 GP.c.addEventListener('pointermove',e=>{const [x,y]=GP.world(e);if(e.buttons&1)GP.fire('mouseDragged',[x,y]);else GP.fire('mouseMoved',[x,y])});
 GP.c.style.touchAction='none';
 const JK={Delete:127,Enter:10};
-document.addEventListener('keydown',e=>{if(!GP.active&&!GP.waiters.length)return;if(e.target.closest&&e.target.closest('.CodeMirror,input,textarea,.modal'))return;if(e.ctrlKey&&e.altKey)return;
+document.addEventListener('keydown',e=>{if(!GP.active&&!GP.waiters.length)return;if(e.target.closest&&e.target.closest('.CodeMirror,input,textarea,video,.modal'))return;if(e.ctrlKey&&e.altKey)return;
  if(e.key==='F5')return;let code=JK[e.key]||e.keyCode;if(e.key.length===1&&/[a-z]/i.test(e.key))code=e.key.toUpperCase().charCodeAt(0);e.preventDefault();GP.key(code)});
 const GPN=['makeGPanel','line','pos','move','draw','point','rectangle','fillRectangle','triangle','fillTriangle','polygon','fillPolygon','circle','fillCircle','ellipse','fillEllipse','arc','fillArc','setColor','lineWidth','bgColor','clear','text','makeColor','getPixelColor','getKeyCode','kbhit'];
 const MODS={
@@ -1546,7 +1571,8 @@ function rebuild(n,upto){const c=CH.find(x=>x.nr===n);const lg=[],cl=[];
  c.steps.slice(0,upto).forEach((st,j)=>{if(st.t==='m')lg.push({k:'m',w:st.w,x:st.x});else if(st.t==='sys')lg.push({k:'sys',x:st.x});else if(st.t==='doc')lg.push({k:'doc',w:st.w||'F',title:st.title,html:st.html});
   else if(st.t==='info')lg.push({k:'info',title:st.title,x:st.x});else if(st.t==='clue'){lg.push({k:'clue',x:st.x});cl.push(st.x)}
   else if(st.q){lg.push({k:'m',w:st.w||'F',x:(st.t==='log'?'📓 ':'')+st.q});S.q[n+'-'+j]=1}
-  else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}});
+  else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}
+  (st.vids||[]).forEach(v=>lg.push(vidE(v)))});
  S.logs[n]=lg;S.clues[n]=cl}
 function applyState(o,extra){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
  S.done=o.done;S.stars=o.stars;S.ch=o.ch;S.unl=[...new Set([1,o.ch,...o.done,...o.done.map(n=>n+1)])].filter(n=>CH.find(c=>c.nr===n));
