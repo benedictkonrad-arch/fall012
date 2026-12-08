@@ -43,7 +43,7 @@ const CH=[
  {t:'sys',x:'Montag, 07:42'},
  {t:'m',w:'F',x:'Guten Morgen. Entschuldige die frühe Störung, aber wir haben einen Fall.'},
  {t:'m',w:'F',x:'Hausmeister Brandl hat heute um 6 Uhr im **Serverraum (Raum 0.12)** Blut gefunden. Auf dem Boden, an einem Serverschrank und an der Tür.'},
- {t:'video',w:'F',src:'assets/video/intro.mp4',title:'Der Serverraum heute Morgen'},
+ {t:'video',w:'F',src:'assets/video/intro.mp4',title:'Was wir bisher wissen',poster:'assets/video/intro.jpg'},
  {t:'m',w:'K',x:'Und niemand weiß, von wem. Der Server ist heute Nacht übrigens auch abgestürzt. Seitdem geht das WLAN nicht. 😬'},
  {t:'m',w:'K',x:'Du bist ab heute unsere IT-Forensik. Rechts (auf dem Handy unten) ist dein Werkzeug: ein Python-Fenster, das funktioniert wie TigerJython.'},
  {t:'m',w:'F',x:'Noch etwas: Führe oben über 📓 dein **Logbuch**. Da landen deine Notizen, Spuren und Programme. Und Aufgaben mit ⭐ sind Zusatzaufgaben für Schnelle.'},

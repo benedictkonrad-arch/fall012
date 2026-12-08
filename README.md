@@ -51,7 +51,7 @@ WEBVTT
 Hier ist der Serverraum.
 ```
 
-Das Beispiel in Kapitel 1 erwartet `assets/video/intro.mp4`. Solange die Datei fehlt, erscheint im Chat ein Hinweis.
+Beispiel: das Intro `assets/video/intro.mp4` in Kapitel 1. Fehlt eine Videodatei, erscheint im Chat ein Hinweis.
 Spielstand-Codes bleiben gültig, wenn Videos dazukommen oder wegfallen.
 Untertitel und YouTube funktionieren nur über einen Webserver (z. B. `python -m http.server`), nicht per Doppelklick auf `index.html`.
 
