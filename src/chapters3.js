@@ -258,7 +258,7 @@
  {t:'m',w:'F',x:'Sie, Herr Brandl.'},
  {t:'m',w:'R',x:'Und ich verlege Glasfaser. Die schmeckt hoffentlich nicht so gut.'},
  {t:'m',w:'K',x:'Ich beantrage hiermit, Rosi zum offiziellen Maskottchen der IT-Forensik zu ernennen. Ihr neues Passwort: MAEH2026. Mit festem seed natürlich. 😎'},
- {t:'m',w:'F',x:'Abgelehnt. Fall 0.12 ist abgeschlossen. Danke für deine hervorragende Arbeit. Ohne dein Python hätten wir das nie gelöst.'},
+ {t:'m',w:'F',x:'Abgelehnt. Fall 0.12 ist abgeschlossen. Danke für deine hervorragende Arbeit, {name}. Ohne dein Python hätten wir das nie gelöst.'},
  {t:'log',q:'Logbuch, Abschlussbericht: Was ist im Serverraum wirklich passiert? Erkläre mindestens fünf Spuren und wie du sie mit Python aufgedeckt hast.',min:150,sol:'(freie Antwort, z. B.: Fusseln = Schafwolle (Datentypen/Labor), Fenster gekippt (Grundriss), Temperaturanstieg 22:15 (Verzweigungen), Passwort über seed nachgerechnet (Zufallszahlen), Abdruck mit GPanel gezeichnet = Hufe, Ereignisse mit Bubble Sort sortiert, Rack-2-Erschütterungen im Logbuch gezählt (Dateien) …)'},
  {t:'end',next:null}
 ]}

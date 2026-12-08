@@ -10,7 +10,8 @@ und Spieler sind ihre IT-Forensik: Jedes Rätsel wird mit einem kleinen Python-P
 - eingebautes Python-Fenster wie TigerJython (Python 2, `input()`-Dialog, GPanel, Dateien)
 - Pflicht- und Zusatzaufgaben, gestufte Tipps, Erklärkästen
 - Logbuch zum Mitschreiben, Ermittlungsakte
-- Spielstand-Code und QR-Code zum Weiterspielen an einem anderen Rechner
+- eigener Name oder Deckname im Chat (bleibt im Browser, wird nirgendwohin geschickt)
+- Spielstand-Code und QR-Code zum Weiterspielen an einem anderen Rechner, nur zusammen mit dem Namen
 - Neu anfangen: 📖 Kapitel → **Alles zurücksetzen** (löscht Fortschritt und Logbuch auf diesem Gerät)
 - Lehrerversion: **Strg+Alt+L** (Lösungen, Sprünge, alle Kapitel freischalten, Selbsttest)
 

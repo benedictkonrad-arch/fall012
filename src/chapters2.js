@@ -1,7 +1,7 @@
 /* ---------------- KAPITEL 6 ---------------- */
 {nr:6,title:'Passwort aus dem Zufall',topic:'Zufallszahlen',code:'WUERFEL',steps:[
  {t:'sys',x:'Freitag, 07:50'},
- {t:'m',w:'K',x:'Heute knacken wir das Kamera-Archiv. Frau Kabels Passwort-Generator benutzt das Modul `random`.'},
+ {t:'m',w:'K',x:'Guten Morgen, {name}! Heute knacken wir das Kamera-Archiv. Frau Kabels Passwort-Generator benutzt das Modul `random`.'},
  {t:'m',w:'F',x:'Zufall kann man doch nicht knacken. Deshalb heißt es ja Zufall.'},
  {t:'m',w:'K',x:'Abwarten. Computer können eigentlich gar keinen echten Zufall. Probier mal was aus.'},
  {t:'info',title:"Das Modul random",x:"Zufallsbefehle muss man erst laden: `from random import *`\n• `randint(1, 10)`: ganze Zahl von 1 bis 10 (**beide** Grenzen möglich)\n• `random()`: Kommazahl von 0 bis knapp unter 1\n• `choice(x)`: zufälliges Element aus einem Text oder einer Liste\n• `sample(x, 3)`: drei verschiedene zufällige Elemente\n• `shuffle(liste)`: mischt eine Liste\n• `seed(wert)`: legt den **Startwert** des Zufallsgenerators fest"},
@@ -21,6 +21,7 @@
   sol:'from random import *\nseed()\nprint randint(1, 10)\nprint randint(1, 10)\nprint randint(1, 10)\n',
   check:C(r=>/seed\s*\(\s*\)/.test(r.code)?true:'Schreibe seed() mit leerer Klammer.'),hints:['Einfach die 100 in der Klammer löschen.']},
  {t:'reply',o:[['Jetzt ändern sich die Zahlen.',{w:'F',x:'Verstanden. Die Systemzeit ist jede Millisekunde anders, also ist auch die Zahlenfolge jedes Mal anders.'}],['Immer noch gleich.',{w:'F',x:'Bei mir ändern sie sich jetzt. Die Systemzeit ist jede Millisekunde anders, also auch der Anfangswert.'}]]},
+ {t:'video',w:'K',src:'assets/video/zufall.mp4',title:'Zufall aus dem Computer',poster:'assets/video/zufall.jpg'},
  {t:'m',w:'K',x:'Und jetzt der Clou. Ich habe Frau Kabels Generator gefunden:'},
  {t:'m',w:'K',x:'```from random import *\nseed(datum)   # Datum der Nacht als Zahl JJJJMMTT\nzeichen = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"\npw = choice(zeichen) + choice(zeichen) + choice(zeichen)\npw = pw + choice(zeichen) + choice(zeichen) + choice(zeichen)\nprint pw```'},
  {t:'m',w:'F',x:'Sie benutzt als Anfangswert das Datum?! Dann ist das Passwort ja gar nicht zufällig.'},
@@ -43,6 +44,7 @@
   check:C(r=>{const l=last(r);if(!/random\s*\(\s*\)/.test(r.code))return 'Benutze random().';return /^0\.\d{1,5}$/.test(l)?true:'Die Ausgabe „'+l+'“ hat mehr als fünf Nachkommastellen.'}),
   hints:['round(zahl, 5) rundet auf 5 Nachkommastellen.','print round(random(), 5)']},
  {t:'doc',title:'Kamera Weidenfenster · Sonntag',html:'<table><tr><td>22:09</td><td>Bewegung auf der Weide</td></tr><tr><td>22:13</td><td>Etwas Weißes, Wolliges am Fenster, ca. Kniehöhe</td></tr><tr><td>22:14</td><td>Bild schwarz (Kamera-Kabel getrennt)</td></tr></table>'},
+ {t:'video',w:'K',src:'assets/video/kamera.mp4',title:'Kamera Weidenfenster, Sonntagabend',poster:'assets/video/kamera.jpg'},
  {t:'m',w:'F',x:'Weiß. Wollig. Kniehöhe. Jemand ist auf allen Vieren durchs Fenster gekrochen! Im Wollpulli!'},
  {t:'m',w:'B',x:'Ich war beim KEGELN. Und mein Pulli ist GRAU!!!'},
  {t:'clue',x:'Kamera, Sonntag 22:13: etwas Weißes, Wolliges auf Kniehöhe am Fenster.'},

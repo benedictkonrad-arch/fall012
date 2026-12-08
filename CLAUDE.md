@@ -98,6 +98,11 @@ Aufgaben mit Maus/Tastatur-Callbacks bekommen `ev: 1`, dann wird nach jedem Erei
   Base32 ohne verwechselbare Zeichen. **Vorsicht:** Neue Zusatzaufgaben oder umsortierte Schritte verändern,
   was ein bereits ausgegebener Code bedeutet. Neue Schritte möglichst ans Kapitelende vor `end` setzen,
   neue Zusatzaufgaben möglichst in neue Kapitel. Wenn sich das Format ändert, die Versionsbits in `makeCode`/`readCode` hochzählen.
+- **Name:** Nach dem ersten `reply` in Kapitel 1 fragt `askName()` nach Name/Deckname (`S.name`), ohne eigene Schrittnummer.
+  In `m`-Texten steht `{name}` für den Namen (immer als `, {name}` schreiben, dann fällt es ohne Namen sauber weg).
+  Codes der Version 2 mischen den Namen in die Prüfsumme (`cks`), er steht nicht im Code und nicht im Link. Laden geht nur mit
+  passendem Namen (Schreibweise groß/klein egal). Das schützt vor Abtippen, ist aber kein Passwortschutz (falscher Name
+  passt in etwa 1 von 251 Fällen). Codes der Version 1 (ohne Namen) bleiben gültig.
 - **Videos sind ausgenommen:** `engine.js` hängt `video`-Schritte beim Start an den Schritt davor (`st.vids`). Sie haben
   keine eigene Schrittnummer und dürfen deshalb überall außer als erster Schritt eines Kapitels ergänzt oder entfernt
   werden, ohne dass Codes, Sterne oder Logbuch verrutschen. Diese Logik nicht entfernen.

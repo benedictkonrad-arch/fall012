@@ -67,7 +67,7 @@ body.dragging{user-select:none;-webkit-user-select:none}html{overflow:hidden}
 .row.me{align-self:flex-end;flex-direction:row-reverse}
 .bub{background:var(--panel);border-radius:14px 14px 14px 4px;padding:8px 12px;box-shadow:0 1px 1px rgba(0,0,0,.06);animation:pop .18s ease-out}
 .me .bub{background:var(--me);border-radius:14px 14px 4px 14px}
-.bub .n{font-size:12px;font-weight:700;margin-bottom:2px}
+.bub .n{font-size:12px;font-weight:700;margin-bottom:2px}.me .bub .n{color:light-dark(#2a7a43,#7fd39a)}
 .bub code{background:var(--code);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .bub pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin:6px 0 2px;font:13px/1.4 "JetBrains Mono",monospace;overflow-x:auto}
 .sys{align-self:center;font-size:12px;color:var(--mute);background:var(--panel);border-radius:10px;padding:3px 10px}
@@ -108,7 +108,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 .qtitle{font-size:13px;color:var(--mute)}
 </style>
 <section class="chat" id="secChat">
- <div class="chead"><div class="ava" style="background:var(--red)">0.12</div><div><div class="t">Ermittlungsgruppe Serverraum</div><div class="s">Herr Förderer, Herr Konrad, du</div></div></div>
+ <div class="chead"><div class="ava" style="background:var(--red)">0.12</div><div><div class="t">Ermittlungsgruppe Serverraum</div><div class="s" id="chWho">Herr Förderer, Herr Konrad, du</div></div></div>
  <div class="log" id="log" aria-live="polite"></div>
  <div class="typing" id="typing"></div>
  <div class="comp" id="comp"></div>
@@ -189,11 +189,12 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <div class="modal" id="mPin"><div class="dlg"><div class="h">Lehrerversion</div><div class="b"><label for="pinV">Lehrkraft-PIN</label><input id="pinV" type="password" autocomplete="off"><div class="r"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="pinO">Öffnen</button></div></div></div></div>
 <div class="modal" id="mLehr"><div class="dlg sheet" style="width:min(860px,100%)"><div class="h">🎓 Lehrerversion · Lösungen &amp; Steuerung</div><div class="b lt"><div class="in"><select id="ltCh"></select><button class="btn" id="ltAll">Alle Kapitel freischalten</button><button class="btn" id="ltTest">Selbsttest</button></div><div id="ltBody"></div><div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
 <div class="modal" id="mSave"><div class="dlg sheet"><div class="h">💾 Spielstand mitnehmen</div><div class="b">
- <p class="qtitle" style="margin:0">Mit diesem Code kannst du an jedem Rechner (auch zu Hause) genau hier weiterspielen. Schreib ihn auf oder fotografiere den QR-Code.</p>
- <div class="code" id="svCode"></div><div class="qr" id="svQr"></div>
+ <p class="qtitle" style="margin:0">Mit diesem Code und deinem Namen kannst du an jedem Rechner (auch zu Hause) genau hier weiterspielen. Schreib ihn auf oder fotografiere den QR-Code.</p>
+ <div class="code" id="svCode"></div><div id="svWho" style="text-align:center"></div><div class="qr" id="svQr"></div>
  <div class="opts" style="justify-content:center"><button class="btn" id="svCopy">Code kopieren</button><button class="btn" id="svLink">Link mit Logbuch kopieren</button></div>
  <hr style="border:0;border-top:1px solid var(--line);width:100%">
  <label for="svIn"><b>Spielstand laden</b> (Code oder Link einfügen)</label>
+ <input id="svName" placeholder="Dein Name im Spiel" maxlength="20" autocomplete="off" aria-label="Dein Name im Spiel">
  <div class="in"><input id="svIn" placeholder="z. B. 7KQ2-9MXA-4TPZB" autocomplete="off"><button class="btn pri" id="svLoad">Laden</button></div>
  <div id="svMsg" class="qtitle"></div>
  <div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
@@ -293,6 +294,7 @@ const CH=[
   ok:'Richtig. `and` und `print` sind Schlüsselwörter, `town name` hat ein Leerzeichen, `IN/OUT` einen Schrägstrich und `2fund` beginnt mit einer Ziffer.',
   hints:['Verboten sind: Schlüsselwörter von Python, Leerzeichen, Sonderzeichen wie / und eine Ziffer ganz am Anfang.']},
  {t:'info',title:"Werte speichern und ausgeben",x:"• **Text** steht in Anführungszeichen: `zeuge = \"Herr Brandl\"`\n• **Zahlen** ohne Anführungszeichen: `tropfen = 23`\n• **Kommazahlen** mit Punkt: `temperatur = 18.5`\n• Mehrere Werte mit Komma ausgeben: `print tatort, tropfen` (Python setzt automatisch Leerzeichen dazwischen)"},
+ {t:'video',w:'K',src:'assets/video/variablen.mp4',title:'Variablen kurz erklärt',poster:'assets/video/variablen.jpg'},
  {t:'code',task:'Lege die Variablen für die Spurenakte an und gib sie danach mit <code>print</code> aus:<br><code>tatort</code> = Serverraum · <code>fundzeit</code> = 06:05 · <code>tropfen</code> = 23 · <code>temperatur</code> = 18.5 · <code>zeuge</code> = Herr Brandl',
   start:'# Spurenakte Fall 0.12\n',
   sol:'# Spurenakte Fall 0.12\ntatort = "Serverraum"\nfundzeit = "06:05"\ntropfen = 23\ntemperatur = 18.5\nzeuge = "Herr Brandl"\nprint tatort, fundzeit, tropfen, temperatur, zeuge\n',
@@ -326,13 +328,13 @@ const CH=[
   check:C(r=>{if(r.inputs.length<5)return 'Es sollen fünf Eingaben abgefragt werden.';for(const i of r.inputs){if(!r.out.includes(String(i.v)))return '„'+i.v+'“ wird nicht ausgegeben.'}return true}),
   hints:['Norden: Hessen, Nordwesten: Rheinland-Pfalz, Westen: Frankreich, Süden: Schweiz, Osten: Bayern.']},
  {t:'log',q:'Logbuch: Was ist eine Variable? Nenne außerdem zwei Regeln für Variablennamen.',min:30,sol:'Eine Variable ist ein Name, unter dem ein Wert gespeichert wird (z. B. tropfen = 23). Regeln: keine Leerzeichen, nicht mit Ziffer beginnen, keine Schlüsselwörter wie print.'},
- {t:'m',w:'F',x:'Für heute reicht’s. Morgen kommt der Laborbericht. Gute Arbeit!'},
+ {t:'m',w:'F',x:'Für heute reicht’s. Morgen kommt der Laborbericht. Gute Arbeit, {name}!'},
  {t:'end',next:'PULLI'}
 ]},
 /* ---------------- KAPITEL 2 ---------------- */
 {nr:2,title:'Der Laborbericht',topic:'Datentypen',code:'PULLI',steps:[
  {t:'sys',x:'Dienstag, 08:10'},
- {t:'m',w:'K',x:'Moin! Das Spurensicherungs-Tablet hat Werte geschickt. Leider ein ziemliches Durcheinander.'},
+ {t:'m',w:'K',x:'Moin, {name}! Das Spurensicherungs-Tablet hat Werte geschickt. Leider ein ziemliches Durcheinander.'},
  {t:'m',w:'F',x:'Bevor wir damit rechnen, müssen wir wissen, welche **Datentypen** die Werte haben.'},
  {t:'info',title:"Die vier wichtigsten Datentypen",x:"• **int** (integer): ganze Zahlen, z. B. `23`, `-4`, `102`\n• **float** (Gleitkommazahl): Zahlen mit Punkt, z. B. `18.5`, `0.01`, `20.20`\n• **str** (string, Zeichenkette): Text in Anführungszeichen, z. B. `\"Serverraum\"`, `\"Klasse 9a\"`\n• **bool** (boolean, Wahrheitswert): nur `True` oder `False`\nDer Datentyp entscheidet, was man mit einem Wert machen kann: Mit int und float kann man rechnen, mit str nicht."},
  {t:'cls',q:'Ordne jedem Wert seinen Datentyp zu.',opts:['int','float','str','bool'],items:[['45','int'],['75.375','float'],['Oktober','str'],['True','bool'],['Klasse 9a','str'],['0.01','float'],['102','int'],['False','bool'],['PC','str'],['20.20','float']],
@@ -342,6 +344,7 @@ const CH=[
  {t:'clue',x:'Labor: Die Fasern sind tierische Naturfasern (Wolle?). Keine Schuhabdrücke.'},
  {t:'m',w:'K',x:'Das Tablet liefert alle Werte als Text. Damit kann man nicht rechnen. Wir müssen umwandeln.'},
  {t:'info',title:"Datentypen umwandeln",x:"• `int(x)` macht eine ganze Zahl daraus: `int(\"23\")` → `23`, `int(4.8)` → `4` (es wird abgeschnitten, nicht gerundet!)\n• `float(x)` macht eine Kommazahl daraus: `float(\"18.5\")` → `18.5`, `float(99)` → `99.0`\n• `str(x)` macht Text daraus: `str(12)` → `\"12\"`\n• `bool(x)` macht einen Wahrheitswert daraus: `bool(10>2)` → `True`"},
+ {t:'video',w:'K',src:'assets/video/datentypen.mp4',title:'Text oder Zahl?',poster:'assets/video/datentypen.jpg'},
  {t:'code',task:'Wandle die Werte um und gib sie aus:<br><code>tropfen</code> = Ganzzahl aus <code>tropfen_text</code> · <code>temperatur</code> = Gleitkommazahl aus <code>temp_text</code> · <code>fleck</code> = Ganzzahl aus <code>fleck_cm</code> · <code>raum_text</code> = Zeichenkette aus <code>raum</code>',
   start:'# Werte vom Spurensicherungs-Tablet\ntropfen_text = "23"\ntemp_text = "18.5"\nfleck_cm = 4.8\nraum = 12\n\n# ab hier umwandeln und ausgeben\n',
   sol:'tropfen_text = "23"\ntemp_text = "18.5"\nfleck_cm = 4.8\nraum = 12\ntropfen = int(tropfen_text)\ntemperatur = float(temp_text)\nfleck = int(fleck_cm)\nraum_text = str(raum)\nprint tropfen, temperatur, fleck, raum_text\n',
@@ -381,6 +384,7 @@ const CH=[
  {t:'sys',x:'Mittwoch, 07:55'},
  {t:'m',w:'K',x:'Das Türpanel vom Serverraum ist seit dem Absturz gesperrt. Es zeigt nur noch diese Rechnungen an. 🙄'},
  {t:'info',title:"Rechenoperatoren",x:"`+` plus · `-` minus · `*` mal · `/` geteilt\n`//` **ganzzahlige Division**: `80 // 3` → `26`\n`%` **Rest** der Division (Modulo): `25 % 4` → `1`\n`**` **Potenz**: `2 ** 5` → `32`\nReihenfolge: zuerst `**`, dann `* / // %`, zuletzt `+ -`. Klammern gehen immer vor."},
+ {t:'video',w:'K',src:'assets/video/operatoren.mp4',title:'Was machen //, % und **?',poster:'assets/video/operatoren.jpg'},
  {t:'quiz',w:'K',q:'Was gibt jede Zeile aus?',items:[['a) print 100 + 25','125'],['b) print 2 ** 5','32'],['c) print 80 // 3','26'],['d) print 25 % 4','1'],['e) print 3 * 5 + 8','23'],['f) print 3 ** 3 % 5','2'],['g) print 60 / 5 - 2','10'],['h) print 3 * 15 // 4','11']],
   hints:['** ist „hoch“, // ist ganzzahlige Division, % ist der Rest der Division.','Punkt vor Strich gilt auch hier. ** wird vor *, /, // und % berechnet.']},
  {t:'m',w:'K',x:'Auf dem Display steht: „CODE = c d f“. Also die Ergebnisse von c), d) und f) hintereinander.'},
@@ -447,6 +451,7 @@ const CH=[
  {t:'m',w:'K',x:'Noch was: Frau Kabel hat einen Temperaturwächter für den Serverraum programmiert. Leider ist genau dieser Teil gelöscht.'},
  {t:'m',w:'F',x:'Dafür brauchst du **Verzweigungen**: `if` (wenn), `elif` (sonst wenn) und `else` (sonst). Achtung, Doppelpunkt und Einrückung nicht vergessen!'},
  {t:'info',title:"Verzweigungen: if, elif, else",x:"```if temp < 18:\n    print \"zu kalt\"\nelif temp <= 27:\n    print \"ok\"\nelse:\n    print \"Alarm\"```\n• Nach jeder Bedingung steht ein **Doppelpunkt**.\n• Was dazugehört, wird mit **4 Leerzeichen eingerückt** (Tab-Taste).\n• Python prüft von oben nach unten und führt nur den **ersten** passenden Zweig aus.\n• `elif` und `else` sind optional."},
+ {t:'video',w:'F',src:'assets/video/verzweigung.mp4',title:'So läuft eine Verzweigung ab',poster:'assets/video/verzweigung.jpg'},
  {t:'code',task:'Schreibe den Temperaturwächter neu. Das Programm fragt nach einer Temperatur und gibt aus:<br>unter 18 → <code>zu kalt</code> · 18 bis 27 → <code>ok</code> · über 27 → <code>Alarm</code>',
   start:'# Temperaturwächter Serverraum\n',tin:['30'],
   sol:'temp = input("Temperatur?")\nif temp < 18:\n    print "zu kalt"\nelif temp <= 27:\n    print "ok"\nelse:\n    print "Alarm"\n',
@@ -478,6 +483,7 @@ const CH=[
  {t:'m',w:'K',x:'```t = 30\nif t > 18:\n    print "ok"\nelif t > 27:\n    print "Alarm"```'},
  {t:'ask',w:'K',q:'Und hier? (Achtung, Falle!)',a:['ok'],no:'Lies genau: Welche Bedingung wird zuerst geprüft?',hints:['Python prüft von oben nach unten und nimmt den ERSTEN Zweig, der passt. Danach wird nichts mehr geprüft.']},
  {t:'m',w:'F',x:'Genau das ist die Falle: Bei 30 Grad würde dieses Programm „ok“ melden. Die **Reihenfolge** der Bedingungen ist entscheidend.'},
+ {t:'video',w:'F',src:'assets/video/reihenfolge.mp4',title:'Die Reihenfolge entscheidet',poster:'assets/video/reihenfolge.jpg'},
  {t:'m',w:'K',x:'```z = 12\nif z % 2 == 0:\n    print "gerade"\nif z > 10:\n    print "groß"\nelse:\n    print "klein"```'},
  {t:'ask',w:'K',q:'Was wird hier ausgegeben? (Zwei Wörter)',fn:v=>norm(v).replace(/[^a-zß]/g,'')==='geradegroß'||norm(v).replace(/[^a-z]/g,'')==='geradegross',sol:'gerade groß',no:'Achtung: Hier stehen zwei getrennte if-Blöcke, kein elif.',hints:['Zwei einzelne if-Anweisungen werden beide geprüft.']},
  {t:'m',w:'F',x:'Das Türpanel akzeptiert nur ganze Zahlen als Code. Bau eine Prüfung, die erkennt, was eingegeben wurde.'},
@@ -537,7 +543,7 @@ const CH=[
 /* ---------------- KAPITEL 6 ---------------- */
 {nr:6,title:'Passwort aus dem Zufall',topic:'Zufallszahlen',code:'WUERFEL',steps:[
  {t:'sys',x:'Freitag, 07:50'},
- {t:'m',w:'K',x:'Heute knacken wir das Kamera-Archiv. Frau Kabels Passwort-Generator benutzt das Modul `random`.'},
+ {t:'m',w:'K',x:'Guten Morgen, {name}! Heute knacken wir das Kamera-Archiv. Frau Kabels Passwort-Generator benutzt das Modul `random`.'},
  {t:'m',w:'F',x:'Zufall kann man doch nicht knacken. Deshalb heißt es ja Zufall.'},
  {t:'m',w:'K',x:'Abwarten. Computer können eigentlich gar keinen echten Zufall. Probier mal was aus.'},
  {t:'info',title:"Das Modul random",x:"Zufallsbefehle muss man erst laden: `from random import *`\n• `randint(1, 10)`: ganze Zahl von 1 bis 10 (**beide** Grenzen möglich)\n• `random()`: Kommazahl von 0 bis knapp unter 1\n• `choice(x)`: zufälliges Element aus einem Text oder einer Liste\n• `sample(x, 3)`: drei verschiedene zufällige Elemente\n• `shuffle(liste)`: mischt eine Liste\n• `seed(wert)`: legt den **Startwert** des Zufallsgenerators fest"},
@@ -557,6 +563,7 @@ const CH=[
   sol:'from random import *\nseed()\nprint randint(1, 10)\nprint randint(1, 10)\nprint randint(1, 10)\n',
   check:C(r=>/seed\s*\(\s*\)/.test(r.code)?true:'Schreibe seed() mit leerer Klammer.'),hints:['Einfach die 100 in der Klammer löschen.']},
  {t:'reply',o:[['Jetzt ändern sich die Zahlen.',{w:'F',x:'Verstanden. Die Systemzeit ist jede Millisekunde anders, also ist auch die Zahlenfolge jedes Mal anders.'}],['Immer noch gleich.',{w:'F',x:'Bei mir ändern sie sich jetzt. Die Systemzeit ist jede Millisekunde anders, also auch der Anfangswert.'}]]},
+ {t:'video',w:'K',src:'assets/video/zufall.mp4',title:'Zufall aus dem Computer',poster:'assets/video/zufall.jpg'},
  {t:'m',w:'K',x:'Und jetzt der Clou. Ich habe Frau Kabels Generator gefunden:'},
  {t:'m',w:'K',x:'```from random import *\nseed(datum)   # Datum der Nacht als Zahl JJJJMMTT\nzeichen = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"\npw = choice(zeichen) + choice(zeichen) + choice(zeichen)\npw = pw + choice(zeichen) + choice(zeichen) + choice(zeichen)\nprint pw```'},
  {t:'m',w:'F',x:'Sie benutzt als Anfangswert das Datum?! Dann ist das Passwort ja gar nicht zufällig.'},
@@ -579,6 +586,7 @@ const CH=[
   check:C(r=>{const l=last(r);if(!/random\s*\(\s*\)/.test(r.code))return 'Benutze random().';return /^0\.\d{1,5}$/.test(l)?true:'Die Ausgabe „'+l+'“ hat mehr als fünf Nachkommastellen.'}),
   hints:['round(zahl, 5) rundet auf 5 Nachkommastellen.','print round(random(), 5)']},
  {t:'doc',title:'Kamera Weidenfenster · Sonntag',html:'<table><tr><td>22:09</td><td>Bewegung auf der Weide</td></tr><tr><td>22:13</td><td>Etwas Weißes, Wolliges am Fenster, ca. Kniehöhe</td></tr><tr><td>22:14</td><td>Bild schwarz (Kamera-Kabel getrennt)</td></tr></table>'},
+ {t:'video',w:'K',src:'assets/video/kamera.mp4',title:'Kamera Weidenfenster, Sonntagabend',poster:'assets/video/kamera.jpg'},
  {t:'m',w:'F',x:'Weiß. Wollig. Kniehöhe. Jemand ist auf allen Vieren durchs Fenster gekrochen! Im Wollpulli!'},
  {t:'m',w:'B',x:'Ich war beim KEGELN. Und mein Pulli ist GRAU!!!'},
  {t:'clue',x:'Kamera, Sonntag 22:13: etwas Weißes, Wolliges auf Kniehöhe am Fenster.'},
@@ -1121,7 +1129,7 @@ const CH=[
  {t:'m',w:'F',x:'Sie, Herr Brandl.'},
  {t:'m',w:'R',x:'Und ich verlege Glasfaser. Die schmeckt hoffentlich nicht so gut.'},
  {t:'m',w:'K',x:'Ich beantrage hiermit, Rosi zum offiziellen Maskottchen der IT-Forensik zu ernennen. Ihr neues Passwort: MAEH2026. Mit festem seed natürlich. 😎'},
- {t:'m',w:'F',x:'Abgelehnt. Fall 0.12 ist abgeschlossen. Danke für deine hervorragende Arbeit. Ohne dein Python hätten wir das nie gelöst.'},
+ {t:'m',w:'F',x:'Abgelehnt. Fall 0.12 ist abgeschlossen. Danke für deine hervorragende Arbeit, {name}. Ohne dein Python hätten wir das nie gelöst.'},
  {t:'log',q:'Logbuch, Abschlussbericht: Was ist im Serverraum wirklich passiert? Erkläre mindestens fünf Spuren und wie du sie mit Python aufgedeckt hast.',min:150,sol:'(freie Antwort, z. B.: Fusseln = Schafwolle (Datentypen/Labor), Fenster gekippt (Grundriss), Temperaturanstieg 22:15 (Verzweigungen), Passwort über seed nachgerechnet (Zufallszahlen), Abdruck mit GPanel gezeichnet = Hufe, Ereignisse mit Bubble Sort sortiert, Rack-2-Erschütterungen im Logbuch gezählt (Dateien) …)'},
  {t:'end',next:null}
 ]}
@@ -1152,13 +1160,31 @@ function vidHtml(e){const y=ytId(e.src);
 
 /* ===================== ZUSTAND ===================== */
 let S;const KEY='fall012-v2';
-function fresh(){return {ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},code:{},hint:{},q:{},stars:{},lb:{},progs:{},vfs:{}}}
+function fresh(){return {name:'',ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},code:{},hint:{},q:{},stars:{},lb:{},progs:{},vfs:{}}}
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=fresh()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const chap=()=>CH.find(c=>c.nr===S.ch);
 const idx=()=>S.idx[S.ch]||0;
 const logArr=()=>(S.logs[S.ch]=S.logs[S.ch]||[]);
 window.VFS=Object.assign({},FILES,S.vfs);
+
+/* ===================== NAME ===================== */
+/* Die Namensfrage hat wie die Videos KEINE eigene Schrittnummer: advance() stellt sie, sobald der erste
+   reply-Schritt in Kapitel 1 vorbei ist und noch kein Name da ist (auch bei alten Spielständen). */
+const NAMEI=CH[0].steps.findIndex(s=>s.t==='reply');
+const NQ='Wie dürfen wir dich nennen? Dein Vorname oder ein Deckname reicht. **Merk ihn dir gut:** Du brauchst ihn später, um deinen Spielstand zu laden.';
+const NW='Willkommen im Team, {name}!';
+const nameOk=v=>/^[\p{L}\p{N}][\p{L}\p{N} .'’-]{1,19}$/u.test(v);
+const nameKey=v=>String(v||'').normalize('NFC').toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]/gu,'');
+const withName=s=>S.name?s.replace(/\{name\}/g,()=>S.name):s.replace(/,? ?\{name\}/g,'');
+function updName(){$('chWho').textContent='Herr Förderer, Herr Konrad, '+(S.name||'du')}
+async function askName(my){
+ if(!S.q.name){S.q.name=1;save();await say('F',NQ);if(my!==token)return}
+ COMP.innerHTML='';const f=document.createElement('form');f.className='in';f.innerHTML='<input placeholder="Dein Name oder Deckname" maxlength="20" autocomplete="off" aria-label="Dein Name oder Deckname"><button class="btn pri">Senden</button>';
+ f.onsubmit=async e=>{e.preventDefault();const v=f.querySelector('input').value.trim().replace(/\s+/g,' ');
+  if(!nameOk(v)||nameKey(v).length<2){$('typing').textContent='Bitte 2 bis 20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen und Bindestrich.';return}
+  $('typing').textContent='';COMP.innerHTML='';S.name=v;save();updName();add({k:'me',x:v});await say('F',NW);if(my===token)advance()};
+ COMP.appendChild(f);f.querySelector('input').focus()}
 
 /* ===================== CHAT-DARSTELLUNG ===================== */
 const LOG=$('log'),COMP=$('comp');
@@ -1174,9 +1200,9 @@ function bubble(e){
  if(e.k==='sys')return `<div class="sys">${esc(e.x)}</div>`;
  if(e.k==='clue')return `<div class="clue"><b>Neue Spur:</b> ${esc(e.x)}</div>`;
  if(e.k==='info')return `<div class="info"><h5>📘 Kurz erklärt: ${esc(e.title)}</h5>${md(e.x)}</div>`;
- if(e.k==='me')return `<div class="row me"><div class="bub">${md(e.x)}</div></div>`;
+ if(e.k==='me')return `<div class="row me"><div class="bub">${S.name?`<div class="n">${esc(S.name)}</div>`:''}${md(e.x)}</div></div>`;
  const w=WHO[e.w]||WHO.L;
- const body=e.k==='video'?vidHtml(e):e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(e.x);
+ const body=e.k==='video'?vidHtml(e):e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(withName(e.x));
  return `<div class="row${e.k==='video'?' vrow':''}"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
 }
 /* Automatisch nach unten scrollen */
@@ -1201,6 +1227,7 @@ async function advance(){
  if(c.todo){add({k:'sys',x:'Dieses Kapitel ist noch in Arbeit.'});return}
  while(my===token){
   const i=idx(),st=c.steps[i];if(!st)return;
+  if(!S.name&&(S.ch>1||i>NAMEI)){askName(my);return}
   if(st.t==='m'){await typing(st.w,st.x.length);if(my!==token)return;add({k:'m',w:st.w,x:st.x});next();continue}
   if(st.t==='sys'){add({k:'sys',x:st.x});next();continue}
   if(st.t==='doc'){await typing(st.w||'F',40);if(my!==token)return;add({k:'doc',w:st.w||'F',title:st.title,html:st.html});next();continue}
@@ -1289,7 +1316,7 @@ function show(st,i,my){
 /* ===================== AKTE, LOGBUCH & KAPITEL ===================== */
 function updAkte(){const all=Object.keys(S.clues).sort((a,b)=>a-b).flatMap(k=>S.clues[k]);$('nAkte').textContent=all.length;
  $('akteBody').innerHTML=all.length?'<b>Spuren</b><ol>'+all.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'<p>Noch keine Spuren gesammelt.</p>'}
-function logText(){let t='ERMITTLUNGSLOGBUCH FALL 0.12\n\n';CH.filter(c=>!c.todo).forEach(c=>{const notes=Object.entries(S.lb).filter(([k,v])=>v.ch===c.nr);const pr=S.progs[c.nr]||[];const cl=S.clues[c.nr]||[];
+function logText(){let t='ERMITTLUNGSLOGBUCH FALL 0.12\n'+(S.name?'Name: '+S.name+'\n':'')+'\n';CH.filter(c=>!c.todo).forEach(c=>{const notes=Object.entries(S.lb).filter(([k,v])=>v.ch===c.nr);const pr=S.progs[c.nr]||[];const cl=S.clues[c.nr]||[];
  if(!notes.length&&!pr.length&&!cl.length&&!infosSeen(c).length)return;t+=`=== Kapitel ${c.nr}: ${c.title} (${c.topic}) ===\n`;
  cl.forEach(x=>t+='Spur: '+x+'\n');infosSeen(c).forEach(s=>t+='\n[Merkkasten] '+s.title+'\n'+s.x.replace(/```/g,'')+'\n');notes.forEach(([k,v])=>t+='\nFrage: '+v.q+'\nAntwort: '+v.a+'\n');pr.forEach(p=>t+='\n# Aufgabe: '+p.task+'\n'+p.code+'\n');t+='\n'});return t}
 function infosSeen(c){const n=c.nr===S.ch?idx():(S.done.includes(c.nr)?1e9:(S.idx[c.nr]||0));return c.steps.filter((s,j)=>s.t==='info'&&j<n)}
@@ -1558,23 +1585,27 @@ $('ltTest').onclick=async()=>{$('ltBody').innerHTML='<p>Selbsttest läuft …</p
 /* ===================== SPIELSTAND (Code, QR, Link) ===================== */
 const OPTS=[];CH.forEach(c=>c.steps.forEach((s,j)=>{if(s.opt)OPTS.push(c.nr+'-'+j)}));
 const SB=Math.max(24,OPTS.length),B32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',NB=2+5+7+18+SB+8,NC=Math.ceil(NB/5);
-function cks(v){let c=7;while(v>0n){c=(c*31+Number(v&255n))%251;v>>=8n}return c}
+/* Version 1: ohne Namen (alte Codes). Version 2: Der Name fließt in die Prüfsumme ein, steht aber nicht im Code. */
+function cks(v,name){let c=7;for(const z of nameKey(name))c=(c*31+z.codePointAt(0))%251;while(v>0n){c=(c*31+Number(v&255n))%251;v>>=8n}return c}
 function makeCode(){let v=0n;const put=(x,b)=>{v=(v<<BigInt(b))|(BigInt(x)&((1n<<BigInt(b))-1n))};
- put(1,2);put(S.ch,5);put(Math.min(127,idx()),7);let dm=0n;S.done.forEach(n=>dm|=1n<<BigInt(n-1));put(dm,18);let sm=0n;OPTS.forEach((k,i)=>{if(S.stars[k])sm|=1n<<BigInt(i)});put(sm,SB);put(cks(v),8);
+ put(S.name?2:1,2);put(S.ch,5);put(Math.min(127,idx()),7);let dm=0n;S.done.forEach(n=>dm|=1n<<BigInt(n-1));put(dm,18);let sm=0n;OPTS.forEach((k,i)=>{if(S.stars[k])sm|=1n<<BigInt(i)});put(sm,SB);put(cks(v,S.name),8);
  let s='';for(let i=0;i<NC;i++){s=B32[Number(v&31n)]+s;v>>=5n}return s.match(/.{1,4}/g).join('-')}
-function readCode(str){const t=String(str).toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/I/g,'1');if(t.length!==NC)return null;let v=0n;
+function readCode(str,name){const t=String(str).toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/I/g,'1');if(t.length!==NC)return null;let v=0n;
  for(const ch of t){const i=B32.indexOf(ch);if(i<0)return null;v=(v<<5n)|BigInt(i)}
- const get=b=>{const x=v&((1n<<BigInt(b))-1n);v>>=BigInt(b);return x};const cs=Number(get(8));if(cks(v)!==cs)return null;
- const sm=get(SB),dm=get(18),ix=Number(get(7)),ch=Number(get(5)),ver=Number(get(2));if(ver!==1||!CH.find(c=>c.nr===ch))return null;
+ const get=b=>{const x=v&((1n<<BigInt(b))-1n);v>>=BigInt(b);return x};const cs=Number(get(8)),vn=Number(v>>BigInt(NB-10));
+ if(vn===2){if(!nameKey(name))return {frage:1};if(cks(v,name)!==cs)return null}else if(vn!==1||cks(v)!==cs)return null;
+ const sm=get(SB),dm=get(18),ix=Number(get(7)),ch=Number(get(5)),ver=Number(get(2));if(ver!==vn||!CH.find(c=>c.nr===ch))return null;
  const done=CH.map(c=>c.nr).filter(n=>dm&(1n<<BigInt(n-1)));const stars={};OPTS.forEach((k,i)=>{if(sm&(1n<<BigInt(i)))stars[k]=1});return {ch,idx:ix,done,stars}}
 function rebuild(n,upto){const c=CH.find(x=>x.nr===n);const lg=[],cl=[];
  c.steps.slice(0,upto).forEach((st,j)=>{if(st.t==='m')lg.push({k:'m',w:st.w,x:st.x});else if(st.t==='sys')lg.push({k:'sys',x:st.x});else if(st.t==='doc')lg.push({k:'doc',w:st.w||'F',title:st.title,html:st.html});
   else if(st.t==='info')lg.push({k:'info',title:st.title,x:st.x});else if(st.t==='clue'){lg.push({k:'clue',x:st.x});cl.push(st.x)}
   else if(st.q){lg.push({k:'m',w:st.w||'F',x:(st.t==='log'?'📓 ':'')+st.q});S.q[n+'-'+j]=1}
   else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}
-  (st.vids||[]).forEach(v=>lg.push(vidE(v)))});
+  (st.vids||[]).forEach(v=>lg.push(vidE(v)));
+  if(n===1&&j===NAMEI&&S.name)lg.push({k:'m',w:'F',x:NQ},{k:'me',x:S.name},{k:'m',w:'F',x:NW})});
  S.logs[n]=lg;S.clues[n]=cl}
-function applyState(o,extra){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
+function applyState(o,extra,name){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
+ S.name=name;updName();
  S.done=o.done;S.stars=o.stars;S.ch=o.ch;S.unl=[...new Set([1,o.ch,...o.done,...o.done.map(n=>n+1)])].filter(n=>CH.find(c=>c.nr===n));
  o.done.forEach(n=>{const c=CH.find(x=>x.nr===n);const e=c.steps.findIndex(s=>s.t==='end');S.idx[n]=e;rebuild(n,e)});
  const c=CH.find(x=>x.nr===o.ch);const ix=Math.min(o.idx,c.steps.length-1);S.idx[o.ch]=ix;rebuild(o.ch,ix);
@@ -1586,28 +1617,29 @@ async function unpack(t){let u=b64u.dec(t.slice(1));if(t[0]==='z'){const s=new B
 const WEB=/^https?:$/.test(location.protocol)&&!/claude\.ai|claudeusercontent|claude\.site/.test(location.hostname);
 const BASE=WEB?location.origin+location.pathname:(typeof HOME_URL!=='undefined'?HOME_URL:'');
 function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return ''}}
-function openSave(){const code=makeCode();$('svCode').textContent=code;$('svMsg').textContent='';
+function openSave(){const code=makeCode();$('svCode').textContent=code;$('svMsg').textContent='';$('svWho').innerHTML=S.name?`Dein Name dazu: <b>${esc(S.name)}</b><br>Schreib beides auf. Der Code funktioniert nur zusammen mit deinem Namen.`:'';
  const qtext=BASE?BASE+'#c='+code.replace(/-/g,''):code;$('svQr').innerHTML=window.qrcode?qrSvg(qtext):'';$('svLink').hidden=!BASE;openM('mSave')}
 $('bSave').onclick=openSave;
 $('svCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('svCode').textContent);$('svCopy').textContent='Kopiert ✔'}catch(e){$('svCopy').textContent='Bitte abschreiben'}setTimeout(()=>$('svCopy').textContent='Code kopieren',2000)};
 $('svLink').onclick=async()=>{const p=await pack({c:makeCode(),lb:S.lb,progs:S.progs,vfs:S.vfs});const url=BASE+'#s='+p;
- try{await navigator.clipboard.writeText(url);$('svMsg').textContent='Link kopiert. Schick ihn dir z. B. per Mail. Er enthält auch dein Logbuch.'}catch(e){$('svMsg').textContent='Kopieren nicht möglich.'}};
+ try{await navigator.clipboard.writeText(url);$('svMsg').textContent='Link kopiert. Schick ihn dir z. B. per Mail. Er enthält auch dein Logbuch. Zum Laden brauchst du deinen Namen.'}catch(e){$('svMsg').textContent='Kopieren nicht möglich.'}};
 let pending=null;
-async function tryLoad(str){str=String(str).trim();let o=null,extra=null;
+async function tryLoad(str){str=String(str).trim();let o=null,extra=null;const nm=$('svName').value.trim().replace(/\s+/g,' ');
  const m=/#?([cs])=([\w-]+)/.exec(str);
- try{if(m&&m[1]==='s'){extra=await unpack(m[2]);o=readCode(extra.c)}else o=readCode(m?m[2]:str)}catch(e){o=null}
- if(!o){$('svMsg').textContent='Dieser Code ist ungültig. Bitte genau prüfen (Bindestriche sind egal).';return}
+ try{if(m&&m[1]==='s'){extra=await unpack(m[2]);o=readCode(extra.c,nm)}else o=readCode(m?m[2]:str,nm)}catch(e){o=null}
+ if(o&&o.frage){if(!$('mSave').classList.contains('on'))openSave();$('svIn').value=str;$('svMsg').textContent='Gib noch den Namen ein, mit dem du gespielt hast, und klicke dann auf „Laden“.';$('svName').focus();return}
+ if(!o){$('svMsg').textContent='Code und Name passen nicht zusammen. Bitte beides genau prüfen (Bindestriche und Groß-/Kleinschreibung sind egal).';return}
  const has=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3);
- if(has&&pending!==str){pending=str;$('svMsg').textContent='Achtung: Dein aktueller Spielstand auf diesem Rechner wird ersetzt. Zum Bestätigen nochmal auf „Laden“ klicken.';return}
- pending=null;applyState(o,extra)}
-window.__save={makeCode,readCode,tryLoad};$('svLoad').onclick=()=>tryLoad($('svIn').value);$('svIn').onkeydown=e=>{if(e.key==='Enter')tryLoad($('svIn').value)};
+ if(has&&pending!==str+'|'+nm){pending=str+'|'+nm;$('svMsg').textContent='Achtung: Dein aktueller Spielstand auf diesem Rechner wird ersetzt. Zum Bestätigen nochmal auf „Laden“ klicken.';return}
+ pending=null;applyState(o,extra,nameOk(nm)&&nameKey(nm).length>1?nm:'')}
+window.__save={makeCode,readCode,tryLoad};$('svLoad').onclick=()=>tryLoad($('svIn').value);$('svIn').onkeydown=$('svName').onkeydown=e=>{if(e.key==='Enter')tryLoad($('svIn').value)};
 
 /* ===================== START ===================== */
 if(!S.unl.includes(S.ch))S.ch=1;
 if(location.hash==='#schnell')fast=true;
-updAkte();updKap();updStars();renderLog();loadCode();advance();
+updName();updAkte();updKap();updStars();renderLog();loadCode();advance();
 if(/^#[cs]=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}
- const has=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3);if(!has)tryLoad(h);else{openSave();$('svIn').value=h;$('svMsg').textContent='Aus dem Link wurde ein Spielstand erkannt. Auf „Laden“ klicken, um ihn zu übernehmen.'}}
+ const has=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3);if(!has)tryLoad(h);else{openSave();$('svIn').value=h;$('svMsg').textContent='Aus dem Link wurde ein Spielstand erkannt. Gib deinen Namen ein und klicke auf „Laden“, um ihn zu übernehmen.'}}
 }
 
 </script>
