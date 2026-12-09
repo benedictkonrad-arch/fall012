@@ -28,7 +28,8 @@ src/engine.js      Spiel-Engine: Chat-Ablauf, Editor, Python (Skulpt), GPanel, D
 tools/build.py     baut index.html und lehrer.html aus src/ zusammen
 tools/check.js     Strukturtest ohne Browser
 index.html         GEBAUTE Datei, wird von GitHub Pages ausgeliefert
-lehrer.html        GEBAUTE Lehrerseite der Live-Übersicht
+lehrer.html        GEBAUTE Lehrerseite der Live-Übersicht (Liste, Kapitel-Raster, Kapitel-Detail mit allen Aufgaben)
+kapitel.js         GEBAUT: alle Kapiteldaten in einer Datei, lädt nur lehrer.html (Aufgaben je Kapitel)
 server/            Cloudflare Worker + D1 für die Live-Übersicht (eigene README, DATENSCHUTZ.md)
 ```
 
@@ -124,10 +125,12 @@ Strg+Alt+L öffnet Lösungen, Sprungmarken und „Alle Kapitel freischalten“ (
   dann den Speicherdialog. Zu Hause an einem neuen Gerät: gleichen Decknamen bestätigen, dann Code laden
   (`liveHold` verhindert, dass vorher der leere Stand gemeldet wird).
 - Gesendet wird nur: Klasse, Deckname, Kapitel, Schritt, Kurztext der Aufgabe, gelöste Kapitel, Sternzahl
-  (`liveSnap()`), bei jeder Änderung (über `save()` → `liveSoon()`) und alle 2 min ein Lebenszeichen bei Aktivität.
+  und welche Zusatzaufgaben gelöst sind (`z`, z. B. `6-12`) (`liveSnap()`), bei jeder Änderung (über `save()` → `liveSoon()`) und alle 2 min ein Lebenszeichen bei Aktivität.
   **Nie Logbuch, Programme oder echte Namen senden.** Das Spiel muss ohne Server voll spielbar bleiben.
 - Server: `server/worker.js` (Cloudflare Worker, D1 in der EU), Einrichtung in `server/README.md`. Lehrerschlüssel ist ein
   Cloudflare-Secret, nie im Repo. Erlaubte Seiten stehen in `server/wrangler.toml` (`ERLAUBT`).
+- Neue Spalten in der Datenbank: `schema.sql` ändern UND eine `server/migration-N-….sql` für die bestehende Datenbank anlegen
+  (`wrangler d1 execute fall012 --remote --file …`), erst dann `wrangler deploy`.
 - `check.js` schlägt Alarm, wenn `LIVE_URL` auf localhost zeigt. Lokal testen mit `wrangler dev` und einer Testkopie.
 
 ## Veröffentlichen

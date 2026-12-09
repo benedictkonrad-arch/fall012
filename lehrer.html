@@ -14,7 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 header{background:var(--head);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:18px;margin:0;font-weight:600}header .s{color:#b9c6cf;font-size:13px}
 header .sp{flex:1}
-main{max-width:1200px;margin:0 auto;padding:16px 20px 40px;display:flex;flex-direction:column;gap:14px}
+main{max-width:1420px;margin:0 auto;padding:16px 20px 40px;display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
@@ -44,6 +44,34 @@ th[data-s]:hover{color:var(--ink)}
 details summary{cursor:pointer;font-weight:600}
 textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 [hidden]{display:none!important}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--head);color:#fff}
+.ras{border-collapse:separate;border-spacing:3px;font-size:13px;width:auto}
+.ras th,.ras td{border:0;padding:0}
+.ras th{text-align:center;cursor:default;vertical-align:bottom;padding:0 0 4px}
+.ras .nm{position:sticky;left:0;background:var(--panel);text-align:left;z-index:1;white-space:nowrap;padding-right:12px;min-width:120px}
+.ras th.nm{cursor:pointer}
+.ras td.nm small{display:block;color:var(--mute);font-size:11px}
+.kh{font-size:13px;color:var(--ink);font-weight:700;width:58px}
+.kh small{display:block;font-weight:400;color:var(--mute);font-size:11px;line-height:1.3}
+.z{width:58px;min-width:58px;height:42px;border-radius:6px;background:light-dark(#f1f4f6,#222b32);text-align:center;font-size:12px;vertical-align:middle;line-height:1.2}
+.z.ok{background:light-dark(#d7efdd,#1f3a29);color:var(--ok);font-weight:700;font-size:15px}
+.z.cur{background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--mute);font-weight:600;padding:0 5px}
+.z.cur.an{box-shadow:inset 0 0 0 2px var(--ok)}.z.cur.fest{box-shadow:inset 0 0 0 2px var(--warn)}
+.z .bar{min-width:0;margin-top:3px;height:4px}
+.ras th.kh{cursor:pointer;border-radius:6px}.ras th.kh:hover,.ras th.kh.sel{background:var(--bar)}.ras td.z[data-k]{cursor:pointer}
+.det .ah{width:32px;min-width:32px;font-size:14px;cursor:help;line-height:1.2}.det .ah small{display:block;font-size:10px;color:var(--mute)}
+.det .ah.opt{color:var(--warn)}
+.det .a{width:32px;min-width:32px;height:30px;border-radius:5px;background:light-dark(#f1f4f6,#222b32);text-align:center;font-size:14px;vertical-align:middle}
+.det .a.ok{background:light-dark(#d7efdd,#1f3a29);color:var(--ok);font-weight:700}
+.det .a.stern{background:light-dark(#fff1c9,#3a3214)}
+.det .a.skip{color:var(--mute)}
+.det .a.jetzt{background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--mute);color:var(--mute)}
+.det .a.jetzt.an{box-shadow:inset 0 0 0 2px var(--ok);color:var(--ok)}.det .a.jetzt.fest{box-shadow:inset 0 0 0 2px var(--warn);color:var(--warn)}
+.det .a.sum{background:none;font-size:12px;color:var(--mute);width:44px;white-space:nowrap}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}.leg span{display:inline-flex;align-items:center;gap:5px}
+.leg i{display:inline-block;width:16px;height:12px;border-radius:3px}
 @media print{header .btn,#steuer,.x,details{display:none!important}body{background:#fff}}
 </style>
 </head>
@@ -65,6 +93,7 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
   <div class="card row" id="steuer">
    <label for="kl" class="mute">Klasse</label><select id="kl"></select>
    <button class="btn" id="neuBtn">＋ Neue Klasse</button>
+   <div class="seg" role="group" aria-label="Ansicht"><button data-v="raster">Kapitel-Raster</button><button data-v="liste">Liste</button></div>
    <span class="sp" style="flex:1"></span>
    <button class="btn" id="kopieren">Tabelle kopieren</button>
    <button class="btn danger" id="loeschen">Klasse löschen</button>
@@ -83,7 +112,9 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
     <div class="stat"><span class="mute">🟠 länger am selben Schritt</span><b id="sFest">0</b></div>
     <div class="stat"><span class="mute">Kapitel (Median)</span><b id="sMed">–</b></div>
    </div>
-   <div class="card tw" style="margin-top:14px">
+   <div class="card tw" style="margin-top:14px" id="raster"></div>
+   <div class="card tw" style="margin-top:14px" id="detail" hidden></div>
+   <div class="card tw" style="margin-top:14px" id="liste">
     <table><thead><tr><th data-s="status">Status</th><th data-s="name">Deckname</th><th data-s="echt" class="echt">Name (nur hier)</th><th data-s="kap">Kapitel · Schritt</th><th>Aktuelle Aufgabe</th><th data-s="geloest">Gelöst</th><th data-s="sterne">⭐</th><th data-s="aktiv">Zuletzt aktiv</th><th></th></tr></thead><tbody id="tb"></tbody></table>
     <p class="mute" id="nix" hidden>Noch niemand dabei. Sobald jemand im Spiel den Klassencode eingibt, erscheint er hier.</p>
    </div>
@@ -97,6 +128,8 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
  </div>
 </main>
 <div id="gross" title="Klicken zum Schließen"><div class="t" id="gName"></div><div class="code" id="gCode"></div><div class="t">Im Spiel eingeben, dazu einen <b>Decknamen</b> wählen</div></div>
+<!-- Kapiteldaten des Spiels (für die Aufgaben je Kapitel). Fehlen sie, bleibt nur die Kapitelübersicht. -->
+<script src="kapitel.js"></script>
 <script>
 /* ===================== EINSTELLUNGEN ===================== */
 /* Adresse des Servers für die Live-Übersicht (Cloudflare Worker, siehe server/README.md).
@@ -104,11 +137,20 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
    Wird in index.html UND lehrer.html eingebaut. */
 const LIVE_URL='https://fall012.informatik9.workers.dev';
 
+const KAP=[[1, "Rot im Serverraum", "Programmierumgebung & Variablen"], [2, "Der Laborbericht", "Datentypen"], [3, "Der Türcode", "Operatoren"], [4, "Das Skript der Admin", "Kommentare & erste Verzweigungen"], [5, "Wer durfte rein?", "Verzweigungen"], [6, "Passwort aus dem Zufall", "Zufallszahlen"], [7, "Spurenmuster", "for-Schleifen"], [8, "Wie lange schon?", "while-Schleifen"], [9, "Der Abdruck", "Grafikmodul (GPanel)"], [10, "Buchstabensalat", "Standardfunktionen"], [11, "Die Werkzeugkiste", "Selbst definierte Funktionen"], [12, "Kaputte Beweise", "Programmierfehler (Bugs)"], [13, "Kein Absturz mehr", "Fehlersuche (Debugging)"], [14, "Die Überwachungskamera", "Maus & Tastatur"], [15, "Die Verdächtigenliste", "Listen & Tupel"], [16, "Ordnung in den Zeitstempeln", "Mit Listen arbeiten"], [17, "Das Logbuch des Servers", "Text- & Bilddateien"], [18, "Die Wahrheit im Serverraum", "Finale: Orte-Quiz-Schloss"]];
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nameKey=v=>String(v||'').normalize('NFC').toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]/gu,'');
 const kFmt=k=>k.slice(0,3)+'-'+k.slice(3);
+const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+/* Aufgaben je Kapitel aus den Kapiteldaten. Videos zählen wie im Spiel nicht als Schritt (engine.js). */
+const TYP={ask:['❓','Frage'],quiz:['📝','Quiz'],cls:['🗂','Zuordnung'],multi:['☑','Auswahl'],code:['🐍','Programm'],log:['📓','Logbuch']};
+const KAPD={};
+try{CH.forEach(c=>{const st=c.steps.filter(s=>s.t!=='video');
+ KAPD[c.nr]={title:c.title,topic:c.topic,end:st.findIndex(s=>s.t==='end'),
+  aufg:st.map((s,j)=>({s,j})).filter(x=>TYP[x.s.t]).map(({s,j})=>({j,t:s.t,opt:!!s.opt,txt:(s.t==='code'?strip(s.task||''):(s.q||'')).replace(/[`*]/g,'').replace(/\s+/g,' ').trim()}))}})}catch(e){}
+if(Object.keys(KAPD).length)KAP.splice(0,KAP.length,...Object.keys(KAPD).map(Number).sort((a,b)=>a-b).map(n=>[n,KAPD[n].title,KAPD[n].topic]));
 const API=typeof LIVE_URL==='string'&&/^https?:\/\//.test(LIVE_URL)?LIVE_URL.replace(/\/+$/,''):'';
 const SK='fall012-lehrer';
 let key='';try{key=sessionStorage.getItem(SK)||localStorage.getItem(SK)||''}catch(e){}
@@ -150,9 +192,59 @@ function zeig(){if(!daten)return;const jetzt=Date.now()+diff,zu=zuordnung(),echt
    <td class="auf">${esc(e.aufgabe)||'<span class="mute">liest gerade</span>'}</td><td title="${esc(e.geloest)}">${e.gel}</td><td>${e.sterne}</td>
    <td style="white-space:nowrap">${vor(jetzt-e.aktiv)}</td><td><button class="x" data-del="${esc(e.nkey)}" data-n="${esc(e.name)}" title="Eintrag löschen">🗑</button></td></tr>`}).join('');
  $('nix').hidden=rows.length>0;
+ raster(rows,jetzt,echt);
  $('sAlle').textContent=rows.length;$('sAn').textContent=rows.filter(e=>e.st>1).length;$('sFest').textContent=rows.filter(e=>e.st===2).length;
  const ks=rows.map(e=>e.kapitel).sort((a,b)=>a-b);$('sMed').textContent=ks.length?ks[Math.floor((ks.length-1)/2)]:'–';
  const o=klassen.find(x=>x.code===cur);if(o&&o.anzahl!==rows.length){o.anzahl=rows.length;const op=[...$('kl').options].find(x=>x.value===cur);if(op)op.textContent=o.name+' ('+rows.length+')'}}
+/* Kapitel-Raster: eine Zeile pro Deckname, eine Spalte pro Kapitel (✔ gelöst, sonst aktueller Schritt) */
+function raster(rows,jetzt,echt){
+ const kap=KAP.length?KAP:[...new Set(rows.map(e=>e.kapitel))].sort((a,b)=>a-b).map(n=>[n,'','']);
+ const sets=rows.map(e=>new Set(e.geloest?e.geloest.split(',').map(Number):[]));
+ let h='<table class="ras"><thead><tr><th class="nm" data-s="name">Deckname</th>'+kap.map(([n,t,tp])=>{
+  const hier=rows.filter((e,i)=>e.kapitel===n&&!sets[i].has(n)).length,ok=sets.filter(s=>s.has(n)).length;
+  return `<th class="kh${det===n?' sel':''}" data-k="${n}" title="Kapitel ${n}: ${esc(t)}${tp?' ('+esc(tp)+')':''} · klicken für alle Aufgaben">${n}<small>${hier?hier+' hier':'&nbsp;'}</small><small>${ok?ok+' ✔':'&nbsp;'}</small></th>`}).join('')+'</tr></thead><tbody>';
+ rows.forEach((e,i)=>{const s=sets[i],cls=e.st===3?' an':e.st===2?' fest':'';
+  h+=`<tr><td class="nm"><span class="dot${cls}"></span><b>${esc(e.name)}</b>${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`;
+  kap.forEach(([n,t])=>{
+   if(n===e.kapitel&&!s.has(n)){const p=Math.min(100,Math.round(e.schritt/Math.max(1,e.schritte-1)*100));
+    const wo=e.st===2?`, seit ${Math.round((jetzt-e.fortschritt)/60000)} min am selben Schritt`:e.st===3?', spielt gerade':', zuletzt '+vor(jetzt-e.aktiv);
+    h+=`<td class="z cur${cls}" data-k="${n}" title="${esc(e.name)} · Kapitel ${n}: ${esc(t||e.ktitel)} · Schritt ${e.schritt} von ${e.schritte}${wo}\n${esc(e.aufgabe||'liest gerade')}">${e.schritt}/${e.schritte}<div class="bar"><i style="width:${p}%"></i></div></td>`}
+   else if(s.has(n))h+=`<td class="z ok${n===e.kapitel?' cur'+cls:''}" data-k="${n}" title="Kapitel ${n} gelöst">✔</td>`;
+   else h+=`<td class="z" data-k="${n}"></td>`});
+  h+='</tr>'});
+ h+='</tbody></table>';
+ h+=rows.length?`<div class="leg mute"><span><i style="background:light-dark(#d7efdd,#1f3a29)"></i>gelöst</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--ok)"></i>aktuelles Kapitel, spielt gerade</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--warn)"></i>länger am selben Schritt</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--mute)"></i>offline</span><span>Zahl = Schritt / Schritte im Kapitel · Maus auf ein Feld zeigt die Aufgabe${Object.keys(KAPD).length?' · <b>Klick auf ein Kapitel zeigt alle Aufgaben</b>':''}</span></div>`
+  :'<p class="mute">Noch niemand dabei. Sobald jemand im Spiel den Klassencode eingibt, erscheint er hier.</p>';
+ $('raster').innerHTML=h;detail(rows,sets,jetzt,echt)}
+/* Kapitel im Detail: eine Spalte pro Aufgabe, ✔ erledigt, ⭐ Zusatzaufgabe gelöst, – Zusatzaufgabe übersprungen */
+let det=0;
+function detail(rows,sets,jetzt,echt){const el=$('detail'),k=KAPD[det];if(!det||!k||ansicht!=='raster'||!rows.length){el.hidden=true;return}el.hidden=false;
+ const nrs=KAP.map(x=>x[0]),pi=nrs.indexOf(det);
+ const zl=rows.map(e=>new Set((e.sternliste||'').split(',').filter(Boolean)));
+ const stand=(e,i,a)=>{const s=sets[i];const fertig=s.has(det)&&!(e.kapitel===det&&a.j>=e.schritt);
+  const erl=fertig||(e.kapitel===det&&a.j<e.schritt);
+  if(erl){if(!a.opt)return 'ok';const bekannt=e.sternliste||!e.sterne;return zl[i].has(det+'-'+a.j)?'stern':bekannt?'skip':'ok'}
+  if(e.kapitel===det&&!s.has(det)){const cur=k.aufg.find(x=>x.j>=e.schritt);if(cur&&cur.j===a.j)return 'jetzt'}
+  return ''};
+ const tab=rows.map((e,i)=>k.aufg.map(a=>stand(e,i,a)));
+ let h=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0;font-size:16px">Kapitel ${det}: ${esc(k.title)} <span class="mute" style="font-weight:400">${esc(k.topic)} · ${k.aufg.length} Aufgaben</span></h3>
+  <div class="row"><button class="btn" data-dk="${nrs[pi-1]||''}" ${pi>0?'':'disabled'}>‹ Kapitel ${nrs[pi-1]||''}</button><button class="btn" data-dk="${nrs[pi+1]||''}" ${pi<nrs.length-1?'':'disabled'}>Kapitel ${nrs[pi+1]||''} ›</button><button class="btn" data-dk="0">✕ Schließen</button></div></div>`;
+ h+='<table class="ras det"><thead><tr><th class="nm">Deckname</th>'+k.aufg.map((a,x)=>{const n=tab.filter(r=>r[x]==='ok'||r[x]==='stern').length;
+  return `<th class="ah${a.opt?' opt':''}" title="Aufgabe ${x+1}${a.opt?' (Zusatzaufgabe ⭐)':''} · ${TYP[a.t][1]}: ${esc(a.txt.slice(0,160))}">${TYP[a.t][0]}<small>${x+1}${a.opt?'⭐':''}</small><small>${n||'&nbsp;'}</small></th>`}).join('')+'<th class="ah">Σ</th></tr></thead><tbody>';
+ rows.forEach((e,i)=>{const cls=e.st===3?' an':e.st===2?' fest':'',fertig=tab[i].filter(v=>v==='ok'||v==='stern').length;
+  h+=`<tr><td class="nm"><span class="dot${cls}"></span><b>${esc(e.name)}</b>${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`+tab[i].map((v,x)=>{const a=k.aufg[x];
+   const tt=`${esc(e.name)} · Aufgabe ${x+1}: `+({ok:'erledigt',stern:'Zusatzaufgabe gelöst ⭐',skip:'Zusatzaufgabe übersprungen',jetzt:'ist gerade hier'+(e.st===2?`, seit ${Math.round((jetzt-e.fortschritt)/60000)} min`:''),'':'noch nicht erreicht'})[v];
+   return `<td class="a ${v}${v==='jetzt'?cls:''}" title="${tt}">${{ok:'✔',stern:'⭐',skip:'–',jetzt:'●','':''}[v]}</td>`}).join('')+`<td class="a sum">${fertig}/${k.aufg.length}</td></tr>`});
+ h+='</tbody></table><div class="leg mute"><span>✔ erledigt</span><span>⭐ Zusatzaufgabe gelöst</span><span>– Zusatzaufgabe übersprungen</span><span>● ist gerade hier (Rahmenfarbe wie oben)</span><span>Maus auf eine Spalte zeigt die Aufgabe</span></div>';
+ el.innerHTML=h}
+$('detail').onclick=e=>{const b=e.target.closest('[data-dk]');if(!b)return;det=+b.dataset.dk||0;zeig();if(det)$('detail').scrollIntoView({block:'nearest'})};
+let ansicht='raster';try{ansicht=localStorage.getItem(SK+'-ansicht')||'raster'}catch(e){}
+function setAnsicht(v){ansicht=v;try{localStorage.setItem(SK+'-ansicht',v)}catch(e){}$('raster').hidden=v!=='raster';$('liste').hidden=v==='raster';
+ document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(daten)zeig();else $('detail').hidden=true}
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setAnsicht(b.dataset.v)};
+setAnsicht(ansicht);
+$('raster').onclick=e=>{const kz=e.target.closest('[data-k]');if(kz&&KAPD[+kz.dataset.k]){det=det===+kz.dataset.k?0:+kz.dataset.k;zeig();if(det)$('detail').scrollIntoView({block:'nearest',behavior:'smooth'});return}
+ if(e.target.closest('th.nm')){if(sort==='name')auf=!auf;else{sort='name';auf=false}zeig()}};
 document.querySelector('thead').onclick=e=>{const th=e.target.closest('[data-s]');if(!th)return;if(sort===th.dataset.s)auf=!auf;else{sort=th.dataset.s;auf=false}zeig()};
 $('tb').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;
  if(!confirm(`Eintrag „${b.dataset.n}“ löschen?\n\nDer Spielstand auf dem Gerät bleibt erhalten. Spielt die Person weiter, erscheint sie wieder.`))return;

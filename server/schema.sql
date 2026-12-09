@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS stand (
   aufgabe     TEXT NOT NULL,          -- kurze Beschreibung der aktuellen Aufgabe
   geloest     TEXT NOT NULL,          -- gelöste Kapitel, z. B. "1,2,3"
   sterne      INTEGER NOT NULL,       -- geschaffte Zusatzaufgaben
+  sternliste  TEXT NOT NULL DEFAULT '', -- welche Zusatzaufgaben, z. B. "2-14,6-30" (Kapitel-Schritt)
   erste       INTEGER NOT NULL,       -- erste Meldung (ms)
   fortschritt INTEGER NOT NULL,       -- letzte Änderung am Fortschritt (ms)
   aktiv       INTEGER NOT NULL,       -- letztes Lebenszeichen (ms)

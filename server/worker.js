@@ -99,21 +99,24 @@ async function spiel(req, env, pfad, h) {
   const ch = int(o.ch, 1, 30), i = int(o.i, 0, 500), sn = int(o.sn, 1, 500), s = int(o.s, 0, 200);
   const d = Array.isArray(o.d) ? o.d.map(x => int(x, 1, 30)) : null;
   if (ch == null || i == null || sn == null || s == null || !d || d.includes(null) || d.length > 30) return fehler('Ungültiger Spielstand', 400, h);
+  // gelöste Zusatzaufgaben als "Kapitel-Schritt" (fehlt bei älteren Spielversionen)
+  const z = o.z == null ? [] : o.z;
+  if (!Array.isArray(z) || z.length > 60 || !z.every(x => /^\d{1,2}-\d{1,3}$/.test(String(x)))) return fehler('Ungültiger Spielstand', 400, h);
   const da = await env.DB.prepare('SELECT 1 FROM stand WHERE klasse = ? AND nkey = ?').bind(k, nk).first();
   if (!da) {
     const z = await env.DB.prepare('SELECT COUNT(*) AS n FROM stand WHERE klasse = ?').bind(k).first();
     if (z.n >= MAX_PRO_KLASSE) return fehler('Diese Klasse ist voll.', 429, h);
   }
-  await env.DB.prepare(`INSERT INTO stand (klasse, nkey, name, kapitel, ktitel, schritt, schritte, aufgabe, geloest, sterne, erste, fortschritt, aktiv)
-      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?11)
+  await env.DB.prepare(`INSERT INTO stand (klasse, nkey, name, kapitel, ktitel, schritt, schritte, aufgabe, geloest, sterne, erste, fortschritt, aktiv, sternliste)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?11, ?12)
       ON CONFLICT (klasse, nkey) DO UPDATE SET
         fortschritt = CASE WHEN kapitel IS NOT excluded.kapitel OR schritt IS NOT excluded.schritt
                             OR geloest IS NOT excluded.geloest OR sterne IS NOT excluded.sterne
                            THEN excluded.fortschritt ELSE fortschritt END,
         name = excluded.name, kapitel = excluded.kapitel, ktitel = excluded.ktitel, schritt = excluded.schritt,
         schritte = excluded.schritte, aufgabe = excluded.aufgabe, geloest = excluded.geloest,
-        sterne = excluded.sterne, aktiv = excluded.aktiv`)
-    .bind(k, nk, n, ch, txt(o.ct, 80), i, sn, txt(o.a, 120), [...new Set(d)].sort((a, b) => a - b).join(','), s, jetzt).run();
+        sterne = excluded.sterne, aktiv = excluded.aktiv, sternliste = excluded.sternliste`)
+    .bind(k, nk, n, ch, txt(o.ct, 80), i, sn, txt(o.a, 120), [...new Set(d)].sort((a, b) => a - b).join(','), s, jetzt, [...new Set(z.map(String))].join(',')).run();
   return json({ ok: true }, 200, h);
 }
 
@@ -156,7 +159,7 @@ async function lehrer(req, env, teile, h) {
     const kl = await klasse(env, k);
     if (!kl) return fehler('Diese Klasse gibt es nicht.', 404, h);
     if (req.method === 'GET' && !nk) {
-      const r = await env.DB.prepare(`SELECT nkey, name, kapitel, ktitel, schritt, schritte, aufgabe, geloest, sterne, erste, fortschritt, aktiv
+      const r = await env.DB.prepare(`SELECT nkey, name, kapitel, ktitel, schritt, schritte, aufgabe, geloest, sterne, sternliste, erste, fortschritt, aktiv
           FROM stand WHERE klasse = ? ORDER BY name`).bind(k).all();
       return json({ jetzt, klasse: kl, stand: r.results }, 200, h);
     }

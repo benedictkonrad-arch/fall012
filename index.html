@@ -1218,7 +1218,7 @@ let liveHold=false,liveLast='',liveBusy=false,liveT=null,liveStat='',lastIn=Date
 const liveApi=(p,o)=>fetch(LIVE+p,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(o)}).then(async r=>({s:r.status,j:await r.json().catch(()=>({}))}));
 const liveReady=()=>LIVE&&S.klasse&&S.name&&!liveHold;
 function liveSnap(){const c=chap(),i=idx(),st=c.steps[i]||{};const t=st.t==='code'?strip(st.task||''):st.t==='end'?'':(st.q||'');
- return {k:S.klasse.k,n:S.name,ch:S.ch,ct:c.title,i,sn:c.steps.length,a:(st.opt?'⭐ ':'')+(LLAB[st.t]||'')+(t?': '+t.replace(/\s+/g,' ').trim().slice(0,90):''),d:S.done,s:Object.keys(S.stars).length}}
+ return {k:S.klasse.k,n:S.name,ch:S.ch,ct:c.title,i,sn:c.steps.length,a:(st.opt?'⭐ ':'')+(LLAB[st.t]||'')+(t?': '+t.replace(/\s+/g,' ').trim().slice(0,90):''),d:S.done,s:Object.keys(S.stars).length,z:Object.keys(S.stars)}}
 async function liveSend(){if(!liveReady()||liveBusy)return;const o=liveSnap(),j=JSON.stringify(o);if(j===liveLast)return;liveBusy=true;
  try{const r=await liveApi('/api/stand',o);if(r.s===200){liveLast=j;liveStat='ok';lastDa=Date.now()}
   else if(r.s===404){liveStat='';S.klasse=null;save();add({k:'sys',x:'Deine Klasse gibt es in der Übersicht nicht mehr. Du spielst ohne Klasse weiter.'})}else liveStat='fehler'}
