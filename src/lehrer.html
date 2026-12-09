@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Fall 0.12 · Live-Übersicht für Lehrkräfte</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edf0,#12181c);--panel:light-dark(#fff,#1b232a);--ink:light-dark(#18232b,#e6ecef);--mute:light-dark(#5d6b75,#93a2ac);
+--line:light-dark(#d4dbe0,#2c3740);--head:light-dark(#1f2f3a,#0c1216);--red:#c0262d;--ok:#2f8a4c;--warn:#c27c0e;--bar:light-dark(#dbe6f1,#22303b)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{background:var(--head);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}header .s{color:#b9c6cf;font-size:13px}
+header .sp{flex:1}
+main{max-width:1200px;margin:0 auto;padding:16px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--mute)}.btn.pri{background:var(--head);color:#fff;border-color:var(--head)}
+.btn.danger{color:light-dark(#c0262d,#ff8a8f);border-color:currentColor}
+header .btn{background:transparent;color:#fff;border-color:#4b5d69}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);color:var(--ink)}
+.mute{color:var(--mute);font-size:13px}
+.code{font:700 28px/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:3px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.stat b{display:block;font-size:24px;line-height:1.2}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mute);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
+th[data-s]:hover{color:var(--ink)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mute);opacity:.5;margin-right:6px;vertical-align:middle}
+.dot.an{background:var(--ok);opacity:1}.dot.fest{background:var(--warn);opacity:1}
+.bar{height:6px;background:var(--bar);border-radius:3px;overflow:hidden;min-width:80px;margin-top:3px}.bar i{display:block;height:100%;background:var(--ok)}
+.auf{max-width:320px;font-size:13px}
+.tw{overflow-x:auto}
+.x{border:0;background:none;cursor:pointer;color:var(--mute);font-size:16px;padding:2px 6px}.x:hover{color:var(--red)}
+.hint{background:light-dark(#fff6e0,#3a2f14);border-left:3px solid var(--warn);border-radius:6px;padding:8px 12px;font-size:13px}
+#gross{position:fixed;inset:0;background:var(--panel);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:9;cursor:pointer;text-align:center;padding:20px}
+#gross.on{display:flex}#gross .code{font-size:min(16vw,140px)}#gross .t{font-size:min(5vw,32px)}
+#login{max-width:460px}
+details summary{cursor:pointer;font-weight:600}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
+[hidden]{display:none!important}
+@media print{header .btn,#steuer,.x,details{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><h1>🕵️ Fall 0.12 · Live-Übersicht</h1><span class="s" id="zeit"></span><span class="sp"></span>
+ <a class="btn" href="./" target="_blank" rel="noopener">Zum Spiel</a><button class="btn" id="abmelden" hidden>Abmelden</button></header>
+<main>
+ <div class="card hint" id="aus" hidden>Die Live-Übersicht ist ausgeschaltet: In <code>src/config.js</code> ist noch keine Server-Adresse eingetragen (siehe <code>server/README.md</code>).</div>
+
+ <div class="card" id="login" hidden>
+  <h2 style="margin-top:0;font-size:17px">Anmelden</h2>
+  <p class="mute">Gib den Lehrerschlüssel ein, den du beim Einrichten des Servers festgelegt hast.</p>
+  <div class="row"><input id="schl" type="password" autocomplete="current-password" placeholder="Lehrerschlüssel" style="flex:1"><button class="btn pri" id="anmelden">Anmelden</button></div>
+  <label class="mute" style="display:block;margin-top:8px"><input type="checkbox" id="merken"> Auf diesem Gerät angemeldet bleiben (nur auf deinem eigenen Gerät!)</label>
+  <p class="mute" id="lmsg" role="status"></p>
+ </div>
+
+ <div id="app" hidden>
+  <div class="card row" id="steuer">
+   <label for="kl" class="mute">Klasse</label><select id="kl"></select>
+   <button class="btn" id="neuBtn">＋ Neue Klasse</button>
+   <span class="sp" style="flex:1"></span>
+   <button class="btn" id="kopieren">Tabelle kopieren</button>
+   <button class="btn danger" id="loeschen">Klasse löschen</button>
+  </div>
+  <div class="card row" id="neu" hidden><input id="neuName" placeholder="z. B. 9b Informatik" maxlength="40"><button class="btn pri" id="neuOk">Anlegen</button><button class="btn" id="neuAb">Abbrechen</button><span class="mute" id="neuMsg"></span></div>
+  <div class="card" id="leer" hidden><p style="margin:0">Noch keine Klasse angelegt. Klicke auf <b>＋ Neue Klasse</b>. Du bekommst einen Klassencode, den die Schülerinnen und Schüler im Spiel eingeben.</p></div>
+
+  <div id="klasse" hidden>
+   <div class="card row" style="justify-content:space-between">
+    <div><div class="mute">Klassencode für <b id="kName"></b></div><div class="code" id="kCode"></div></div>
+    <button class="btn" id="grossBtn">Code groß zeigen</button>
+   </div>
+   <div class="stats" style="margin-top:14px">
+    <div class="stat"><span class="mute">Decknamen</span><b id="sAlle">0</b></div>
+    <div class="stat"><span class="mute">🟢 spielen gerade</span><b id="sAn">0</b></div>
+    <div class="stat"><span class="mute">🟠 länger am selben Schritt</span><b id="sFest">0</b></div>
+    <div class="stat"><span class="mute">Kapitel (Median)</span><b id="sMed">–</b></div>
+   </div>
+   <div class="card tw" style="margin-top:14px">
+    <table><thead><tr><th data-s="status">Status</th><th data-s="name">Deckname</th><th data-s="echt" class="echt">Name (nur hier)</th><th data-s="kap">Kapitel · Schritt</th><th>Aktuelle Aufgabe</th><th data-s="geloest">Gelöst</th><th data-s="sterne">⭐</th><th data-s="aktiv">Zuletzt aktiv</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="mute" id="nix" hidden>Noch niemand dabei. Sobald jemand im Spiel den Klassencode eingibt, erscheint er hier.</p>
+   </div>
+   <details class="card" style="margin-top:14px"><summary>Zuordnung Deckname → echter Name</summary>
+    <p class="mute">Eine Zeile pro Person, z. B. <code>Falke 27 = Kim Muster</code>. Die Liste wird <b>nur in diesem Browser</b> gespeichert und nie an den Server geschickt. Auf einem anderen Gerät ist sie leer.</p>
+    <textarea id="zu" spellcheck="false"></textarea>
+   </details>
+   <p class="mute">🟢 = in den letzten 4 Minuten aktiv · 🟠 = aktiv, aber seit mindestens 10 Minuten am selben Schritt · Aktualisiert sich alle 30 Sekunden.
+    Einträge ohne Lebenszeichen löscht der Server nach einigen Monaten automatisch.</p>
+  </div>
+ </div>
+</main>
+<div id="gross" title="Klicken zum Schließen"><div class="t" id="gName"></div><div class="code" id="gCode"></div><div class="t">Im Spiel eingeben, dazu einen <b>Decknamen</b> wählen</div></div>
+<script>
+/*CONFIG*/
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nameKey=v=>String(v||'').normalize('NFC').toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]/gu,'');
+const kFmt=k=>k.slice(0,3)+'-'+k.slice(3);
+const API=typeof LIVE_URL==='string'&&/^https?:\/\//.test(LIVE_URL)?LIVE_URL.replace(/\/+$/,''):'';
+const SK='fall012-lehrer';
+let key='';try{key=sessionStorage.getItem(SK)||localStorage.getItem(SK)||''}catch(e){}
+let klassen=[],cur='',daten=null,sort='kap',auf=false,timer=null,diff=0;
+
+async function api(m,p,body){const r=await fetch(API+p,{method:m,headers:{'Authorization':'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(r.status===401){abmelden('Der Lehrerschlüssel stimmt nicht (mehr).');throw new Error('401')}if(!r.ok)throw new Error(j.fehler||('Fehler '+r.status));if(j.jetzt)diff=j.jetzt-Date.now();return j}
+function zeigLogin(msg){$('app').hidden=true;$('abmelden').hidden=true;$('login').hidden=false;$('lmsg').textContent=msg||'';$('schl').focus()}
+function abmelden(msg){key='';try{sessionStorage.removeItem(SK);localStorage.removeItem(SK)}catch(e){}clearInterval(timer);zeigLogin(msg)}
+$('abmelden').onclick=()=>abmelden('Abgemeldet.');
+$('anmelden').onclick=async()=>{key=$('schl').value.trim();if(!key)return;$('lmsg').textContent='Prüfe …';
+ try{await ladeKlassen();try{(($('merken').checked)?localStorage:sessionStorage).setItem(SK,key)}catch(e){}$('schl').value='';start()}catch(e){if(e.message!=='401')$('lmsg').textContent='Keine Verbindung zum Server: '+e.message}};
+$('schl').onkeydown=e=>{if(e.key==='Enter')$('anmelden').click()};
+
+async function ladeKlassen(){const j=await api('GET','/api/lehrer/klassen');klassen=j.klassen;
+ if(!klassen.some(k=>k.code===cur))cur=(klassen.find(k=>k.code===localStorage.getItem(SK+'-kl'))||klassen[klassen.length-1]||{}).code||'';
+ $('kl').innerHTML=klassen.map(k=>`<option value="${k.code}"${k.code===cur?' selected':''}>${esc(k.name)} (${k.anzahl})</option>`).join('');
+ $('leer').hidden=!!klassen.length;$('klasse').hidden=!cur;$('kl').disabled=$('loeschen').disabled=$('kopieren').disabled=!cur}
+$('kl').onchange=()=>{cur=$('kl').value;try{localStorage.setItem(SK+'-kl',cur)}catch(e){}daten=null;$('tb').innerHTML='';lade()};
+
+async function lade(){if(!cur)return;try{daten=await api('GET','/api/lehrer/stand/'+cur);zeig();$('zeit').textContent='aktualisiert '+new Date().toLocaleTimeString('de-DE')}
+ catch(e){if(e.message!=='401')$('zeit').textContent='⚠️ '+e.message+' · neuer Versuch in 30 s'}}
+function zuordnung(){const m={};($('zu').value||'').split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0){const k=nameKey(l.slice(0,i));if(k)m[k]=l.slice(i+1).trim()}});return m}
+$('zu').oninput=()=>{try{localStorage.setItem(SK+'-zu-'+cur,$('zu').value)}catch(e){}zeig()};
+const vor=ms=>{const m=Math.round(ms/60000);if(m<1)return 'gerade eben';if(m<60)return 'vor '+m+' min';const h=Math.round(m/60);if(h<24)return 'vor '+h+' h';const d=Math.round(h/24);return d===1?'gestern':'vor '+d+' Tagen'};
+function status(e,jetzt){if(jetzt-e.aktiv<=4*60000)return jetzt-e.fortschritt>=10*60000?2:3;return 1}
+function zeig(){if(!daten)return;const jetzt=Date.now()+diff,zu=zuordnung(),echt=Object.keys(zu).length>0;
+ const k=daten.klasse;$('kName').textContent=k.name;$('kCode').textContent=kFmt(k.code);$('gName').textContent=k.name;$('gCode').textContent=kFmt(k.code);
+ if($('zu').dataset.kl!==cur){$('zu').dataset.kl=cur;$('zu').value=localStorage.getItem(SK+'-zu-'+cur)||''}
+ const rows=daten.stand.map(e=>({...e,st:status(e,jetzt),echt:zu[e.nkey]||'',gel:e.geloest?e.geloest.split(',').length:0}));
+ const by={status:(a,b)=>b.st-a.st||a.name.localeCompare(b.name,'de'),name:(a,b)=>a.name.localeCompare(b.name,'de'),echt:(a,b)=>(a.echt||'~').localeCompare(b.echt||'~','de'),
+  kap:(a,b)=>b.kapitel-a.kapitel||b.schritt-a.schritt,geloest:(a,b)=>b.gel-a.gel,sterne:(a,b)=>b.sterne-a.sterne,aktiv:(a,b)=>b.aktiv-a.aktiv}[sort];
+ rows.sort(by);if(auf)rows.reverse();
+ document.querySelectorAll('.echt').forEach(e=>e.hidden=!echt);
+ $('tb').innerHTML=rows.map(e=>{const p=Math.min(100,Math.round(e.schritt/Math.max(1,e.schritte-1)*100));
+  const s=e.st===3?'<span class="dot an"></span>spielt':e.st===2?`<span class="dot fest"></span>seit ${Math.round((jetzt-e.fortschritt)/60000)} min hier`:'<span class="dot"></span>offline';
+  return `<tr><td style="white-space:nowrap">${s}</td><td><b>${esc(e.name)}</b></td>${echt?`<td>${esc(e.echt)||'<span class="mute">?</span>'}</td>`:''}
+   <td style="white-space:nowrap">Kap. ${e.kapitel} · ${e.schritt}/${e.schritte}<div class="mute" style="font-size:12px">${esc(e.ktitel)}</div><div class="bar"><i style="width:${p}%"></i></div></td>
+   <td class="auf">${esc(e.aufgabe)||'<span class="mute">liest gerade</span>'}</td><td title="${esc(e.geloest)}">${e.gel}</td><td>${e.sterne}</td>
+   <td style="white-space:nowrap">${vor(jetzt-e.aktiv)}</td><td><button class="x" data-del="${esc(e.nkey)}" data-n="${esc(e.name)}" title="Eintrag löschen">🗑</button></td></tr>`}).join('');
+ $('nix').hidden=rows.length>0;
+ $('sAlle').textContent=rows.length;$('sAn').textContent=rows.filter(e=>e.st>1).length;$('sFest').textContent=rows.filter(e=>e.st===2).length;
+ const ks=rows.map(e=>e.kapitel).sort((a,b)=>a-b);$('sMed').textContent=ks.length?ks[Math.floor((ks.length-1)/2)]:'–';
+ const o=klassen.find(x=>x.code===cur);if(o&&o.anzahl!==rows.length){o.anzahl=rows.length;const op=[...$('kl').options].find(x=>x.value===cur);if(op)op.textContent=o.name+' ('+rows.length+')'}}
+document.querySelector('thead').onclick=e=>{const th=e.target.closest('[data-s]');if(!th)return;if(sort===th.dataset.s)auf=!auf;else{sort=th.dataset.s;auf=false}zeig()};
+$('tb').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;
+ if(!confirm(`Eintrag „${b.dataset.n}“ löschen?\n\nDer Spielstand auf dem Gerät bleibt erhalten. Spielt die Person weiter, erscheint sie wieder.`))return;
+ try{await api('DELETE','/api/lehrer/stand/'+cur+'/'+encodeURIComponent(b.dataset.del));lade()}catch(x){alert(x.message)}};
+$('neuBtn').onclick=()=>{$('neu').hidden=false;$('neuMsg').textContent='';$('neuName').focus()};
+$('neuAb').onclick=()=>{$('neu').hidden=true};
+$('neuName').onkeydown=e=>{if(e.key==='Enter')$('neuOk').click()};
+$('neuOk').onclick=async()=>{const n=$('neuName').value.trim();if(!n)return;
+ try{const j=await api('POST','/api/lehrer/klassen',{name:n});cur=j.code;try{localStorage.setItem(SK+'-kl',cur)}catch(e){}$('neuName').value='';$('neu').hidden=true;await ladeKlassen();daten=null;lade()}catch(e){$('neuMsg').textContent=e.message}};
+$('loeschen').onclick=async()=>{const k=klassen.find(x=>x.code===cur);if(!k)return;
+ if(!confirm(`Klasse „${k.name}“ mit allen ${k.anzahl} Einträgen endgültig löschen?\n\nDas lässt sich nicht rückgängig machen. Die Spielstände auf den Geräten der Schülerinnen und Schüler bleiben erhalten.`))return;
+ try{await api('DELETE','/api/lehrer/klassen/'+cur);try{localStorage.removeItem(SK+'-zu-'+cur)}catch(e){}cur='';daten=null;await ladeKlassen();lade()}catch(e){alert(e.message)}};
+$('kopieren').onclick=async()=>{if(!daten)return;const zu=zuordnung(),jetzt=Date.now()+diff;
+ const t=[['Deckname','Name','Kapitel','Kapiteltitel','Schritt','Schritte','Aktuelle Aufgabe','Gelöste Kapitel','Sterne','Zuletzt aktiv']].concat(daten.stand.map(e=>[e.name,zu[e.nkey]||'',e.kapitel,e.ktitel,e.schritt,e.schritte,e.aufgabe,e.geloest,e.sterne,new Date(e.aktiv).toLocaleString('de-DE')]))
+  .map(r=>r.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(t);$('kopieren').textContent='Kopiert ✔ (in Excel einfügen)'}catch(e){$('kopieren').textContent='Kopieren nicht möglich'}setTimeout(()=>$('kopieren').textContent='Tabelle kopieren',2500)};
+$('grossBtn').onclick=()=>$('gross').classList.add('on');$('gross').onclick=()=>$('gross').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('gross').classList.remove('on')});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key&&cur)lade()});
+async function start(){$('login').hidden=true;$('app').hidden=false;$('abmelden').hidden=false;await ladeKlassen();lade();clearInterval(timer);
+ timer=setInterval(()=>{if(document.visibilityState==='visible'&&cur)lade();else if(daten)zeig()},30000)}
+
+if(!API)$('aus').hidden=false;
+else if(!key)zeigLogin();
+else start().catch(e=>{if(e.message!=='401')zeigLogin('Keine Verbindung zum Server: '+e.message)});
+}
+</script>
+</body>
+</html>

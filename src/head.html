@@ -93,6 +93,10 @@ body.dragging{user-select:none;-webkit-user-select:none}html{overflow:hidden}
 .btn.pri{background:var(--head);color:#fff;border-color:var(--head)}
 .btn.hint{color:var(--mute)}
 .btn.danger{color:light-dark(#c0262d,#ff8a8f);border-color:currentColor}
+.warn{margin:0;font-size:13px;background:var(--red2);border-left:3px solid var(--red);border-radius:6px;padding:6px 10px}
+#klInfo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+#klInfo[hidden]{display:none}#klCode{text-transform:uppercase;letter-spacing:1px}
+a.btn{text-decoration:none;color:inherit}.btn[hidden]{display:none}
 .in{display:flex;gap:8px}
 .in input{flex:1;font:16px Inter,sans-serif;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -184,10 +188,11 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <div class="modal" id="mIn"><div class="dlg"><div class="h">Eingabe</div><div class="b"><label id="inP" for="inV"></label><input id="inV" autocomplete="off"><div class="r"><button class="btn" id="inC">Abbrechen</button><button class="btn pri" id="inO">OK</button></div></div></div></div>
 <div class="modal" id="mKap"><div class="dlg sheet"><div class="h">Kapitel</div><div class="b"><div id="kapList"></div>
  <div class="in"><input id="kapCode" placeholder="Kapitelcode eingeben" autocomplete="off"><button class="btn pri" id="kapGo">Freischalten</button></div><div id="kapMsg" class="qtitle"></div>
+ <div id="klInfo" class="qtitle" hidden></div>
  <div class="r"><button class="btn danger" id="allReset">Alles zurücksetzen</button><button class="btn" id="kapReset">Kapitel neu starten</button><button class="btn" data-close>Schließen</button></div></div></div></div>
 <div class="modal" id="mLog"><div class="dlg sheet"><div class="h">📓 Mein Ermittlungslogbuch</div><div class="b lb"><div id="logBody"></div><div class="r"><button class="btn" id="logCopy">Alles kopieren</button><button class="btn" data-close>Schließen</button></div></div></div></div>
 <div class="modal" id="mPin"><div class="dlg"><div class="h">Lehrerversion</div><div class="b"><label for="pinV">Lehrkraft-PIN</label><input id="pinV" type="password" autocomplete="off"><div class="r"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="pinO">Öffnen</button></div></div></div></div>
-<div class="modal" id="mLehr"><div class="dlg sheet" style="width:min(860px,100%)"><div class="h">🎓 Lehrerversion · Lösungen &amp; Steuerung</div><div class="b lt"><div class="in"><select id="ltCh"></select><button class="btn" id="ltAll">Alle Kapitel freischalten</button><button class="btn" id="ltTest">Selbsttest</button></div><div id="ltBody"></div><div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
+<div class="modal" id="mLehr"><div class="dlg sheet" style="width:min(860px,100%)"><div class="h">🎓 Lehrerversion · Lösungen &amp; Steuerung</div><div class="b lt"><div class="in"><select id="ltCh"></select><button class="btn" id="ltAll">Alle Kapitel freischalten</button><button class="btn" id="ltTest">Selbsttest</button><a class="btn" id="ltLive" href="lehrer.html" target="_blank" rel="noopener" hidden>📊 Live-Übersicht</a></div><div id="ltBody"></div><div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
 <div class="modal" id="mSave"><div class="dlg sheet"><div class="h">💾 Spielstand mitnehmen</div><div class="b">
  <p class="qtitle" style="margin:0">Mit diesem Code und deinem Namen kannst du an jedem Rechner (auch zu Hause) genau hier weiterspielen. Schreib ihn auf oder fotografiere den QR-Code.</p>
  <div class="code" id="svCode"></div><div id="svWho" style="text-align:center"></div><div class="qr" id="svQr"></div>
@@ -198,5 +203,13 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
  <div class="in"><input id="svIn" placeholder="z. B. 7KQ2-9MXA-4TPZB" autocomplete="off"><button class="btn pri" id="svLoad">Laden</button></div>
  <div id="svMsg" class="qtitle"></div>
  <div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
+<div class="modal" id="mKl"><div class="dlg sheet"><div class="h">🏫 Deine Klasse</div><div class="b">
+ <p class="qtitle" style="margin:0">Deine Lehrkraft sieht in einer Übersicht, wie weit du im Fall bist, auch wenn du zu Hause spielst. Dafür brauchst du den <b>Klassencode</b> von deiner Lehrkraft und einen <b>Decknamen</b>.</p>
+ <label for="klCode"><b>Klassencode</b></label><input id="klCode" placeholder="z. B. K7Q-2MX" maxlength="12" autocomplete="off">
+ <label for="klName"><b>Dein Deckname</b></label><div class="in"><input id="klName" placeholder="z. B. Falke 27" maxlength="20" autocomplete="off"><button class="btn" id="klDice" type="button">🎲 Würfeln</button></div>
+ <p class="warn">Bitte <b>nicht</b> deinen echten Vor- oder Nachnamen, kein Geburtsdatum und nicht den Namen, den du bei Instagram, TikTok oder in Spielen benutzt. Nimm den Decknamen, den dir deine Lehrkraft gibt, oder würfle einen. <b>Merk ihn dir:</b> Du brauchst ihn auch, um deinen Spielstand zu laden.</p>
+ <details class="qtitle"><summary>Was wird übertragen?</summary>Nur Deckname, Klassencode, Kapitel und Schritt, die aktuelle Aufgabe, gelöste Kapitel, Anzahl der Sterne und wann du zuletzt gespielt hast. Dein Logbuch und deine Programme bleiben auf deinem Gerät.</details>
+ <div id="klMsg" class="qtitle" role="status"></div>
+ <div class="r"><button class="btn" id="klOhne">Ohne Klasse spielen</button><button class="btn pri" id="klOk">Los geht’s</button></div></div></div></div>
 <div class="modal" id="mAkte"><div class="dlg sheet"><div class="h">Ermittlungsakte Fall 0.12</div><div class="b akte"><div id="akteBody"></div><div class="r"><button class="btn" data-close>Schließen</button></div></div></div></div>
 

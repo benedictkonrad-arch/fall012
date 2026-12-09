@@ -56,6 +56,20 @@ if (opt > 24) console.log(`HINWEIS: ${opt} Zusatzaufgaben. Der Spielstand-Code w
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
 try { new vm.Script(js); } catch (e) { fail('Syntaxfehler in index.html: ' + e.message); }
+// Lehrerseite der Live-Übersicht und Server-Adresse
+const lf = path.join(root, 'lehrer.html');
+if (!fs.existsSync(lf)) fail('lehrer.html fehlt (python3 tools/build.py ausführen)');
+else {
+  const ljs = [...fs.readFileSync(lf, 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+  try { new vm.Script(ljs); } catch (e) { fail('Syntaxfehler in lehrer.html: ' + e.message); }
+  if (ljs.includes('/*CONFIG*/')) fail('lehrer.html: Einstellungen nicht eingebaut');
+}
+const cfg = fs.readFileSync(path.join(root, 'src', 'config.js'), 'utf8');
+const lu = (/LIVE_URL\s*=\s*'([^']*)'/.exec(cfg) || [])[1];
+if (lu === undefined) fail('src/config.js: LIVE_URL nicht gefunden');
+else if (/localhost|127\.0\.0\.1/.test(lu)) fail('src/config.js: LIVE_URL zeigt auf einen lokalen Testserver (' + lu + '). So nicht veröffentlichen!');
+else if (lu && !/^https:\/\//.test(lu)) fail('src/config.js: LIVE_URL muss mit https:// beginnen');
+else console.log(lu ? 'Live-Übersicht: ' + lu : 'Live-Übersicht: aus (keine Server-Adresse in src/config.js)');
 console.log(`${CH.length} Kapitel, ${codes} Programmieraufgaben, ${opt} Zusatzaufgaben, ${videos} Videos.`);
 console.log(errors ? `${errors} Fehler gefunden.` : 'Alles in Ordnung.');
 process.exit(errors ? 1 : 0);

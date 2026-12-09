@@ -16,6 +16,8 @@ Live: https://benedictkonrad-arch.github.io/fall012/ (GitHub Pages, Branch `main
 ## Aufbau
 
 ```
+src/config.js      LIVE_URL: Server-Adresse der Live-Übersicht (leer = aus), landet in index.html und lehrer.html
+src/lehrer.html    Lehrerseite der Live-Übersicht (Quelle, /*CONFIG*/ wird beim Bauen ersetzt)
 src/head.html      CSS + HTML-Gerüst (Header, Chat, Python-Fenster, Dialoge)
 src/orte.js        Daten: Ortsliste Baden-Württemberg (für orte_bw.txt im Finale)
 src/chapters1.js   Figuren (WHO), Prüf-Helfer, virtuelle Dateien (FILES), Kapitel 1–5
@@ -23,12 +25,14 @@ src/chapters2.js   Kapitel 6–12
 src/chapters3.js   Kapitel 13–18, schließt das Array CH
 src/engine.js      Spiel-Engine: Chat-Ablauf, Editor, Python (Skulpt), GPanel, Dateien,
                    Logbuch, Akte, Lehrerversion, Spielstand-Code/QR, Selbsttest
-tools/build.py     baut index.html aus src/ zusammen
+tools/build.py     baut index.html und lehrer.html aus src/ zusammen
 tools/check.js     Strukturtest ohne Browser
 index.html         GEBAUTE Datei, wird von GitHub Pages ausgeliefert
+lehrer.html        GEBAUTE Lehrerseite der Live-Übersicht
+server/            Cloudflare Worker + D1 für die Live-Übersicht (eigene README, DATENSCHUTZ.md)
 ```
 
-**Nie `index.html` direkt bearbeiten.** Immer `src/` ändern und dann bauen:
+**Nie `index.html` oder `lehrer.html` direkt bearbeiten.** Immer `src/` ändern und dann bauen:
 
 ```
 python3 tools/build.py && node tools/check.js
@@ -111,6 +115,20 @@ Aufgaben mit Maus/Tastatur-Callbacks bekommen `ev: 1`, dann wird nach jedem Erei
 ## Lehrerversion
 
 Strg+Alt+L öffnet Lösungen, Sprungmarken und „Alle Kapitel freischalten“ (bewusst ohne PIN).
+
+## Live-Übersicht (Klasse + Deckname)
+
+- Aktiv nur, wenn `LIVE_URL` in `src/config.js` gesetzt ist. Dann fragt das Spiel beim Start einmal nach Klassencode und
+  Deckname (Dialog `mKl`, `openKl()`), auch bei alten Spielständen. „Ohne Klasse spielen“ setzt `S.ohneKlasse`.
+- Der Deckname IST `S.name` (also auch Teil des Spielstand-Codes). Wechselt er, ändert sich der Code; das Spiel öffnet
+  dann den Speicherdialog. Zu Hause an einem neuen Gerät: gleichen Decknamen bestätigen, dann Code laden
+  (`liveHold` verhindert, dass vorher der leere Stand gemeldet wird).
+- Gesendet wird nur: Klasse, Deckname, Kapitel, Schritt, Kurztext der Aufgabe, gelöste Kapitel, Sternzahl
+  (`liveSnap()`), bei jeder Änderung (über `save()` → `liveSoon()`) und alle 2 min ein Lebenszeichen bei Aktivität.
+  **Nie Logbuch, Programme oder echte Namen senden.** Das Spiel muss ohne Server voll spielbar bleiben.
+- Server: `server/worker.js` (Cloudflare Worker, D1 in der EU), Einrichtung in `server/README.md`. Lehrerschlüssel ist ein
+  Cloudflare-Secret, nie im Repo. Erlaubte Seiten stehen in `server/wrangler.toml` (`ERLAUBT`).
+- `check.js` schlägt Alarm, wenn `LIVE_URL` auf localhost zeigt. Lokal testen mit `wrangler dev` und einer Testkopie.
 
 ## Veröffentlichen
 

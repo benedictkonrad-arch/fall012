@@ -23,7 +23,9 @@ function vidHtml(e){const y=ytId(e.src);
 let S;const KEY='fall012-v2';
 function fresh(){return {name:'',ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},code:{},hint:{},q:{},stars:{},lb:{},progs:{},vfs:{}}}
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=fresh()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* Live-Übersicht nur, wenn in config.js eine Server-Adresse steht und die Seite über http(s) läuft */
+const LIVE=typeof LIVE_URL==='string'&&/^https?:\/\//.test(LIVE_URL)&&/^https?:$/.test(location.protocol)?LIVE_URL.replace(/\/+$/,''):'';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}liveSoon()};
 const chap=()=>CH.find(c=>c.nr===S.ch);
 const idx=()=>S.idx[S.ch]||0;
 const logArr=()=>(S.logs[S.ch]=S.logs[S.ch]||[]);
@@ -41,11 +43,63 @@ const withName=s=>S.name?s.replace(/\{name\}/g,()=>S.name):s.replace(/,? ?\{name
 function updName(){$('chWho').textContent='Herr Förderer, Herr Konrad, '+(S.name||'du')}
 async function askName(my){
  if(!S.q.name){S.q.name=1;save();await say('F',NQ);if(my!==token)return}
- COMP.innerHTML='';const f=document.createElement('form');f.className='in';f.innerHTML='<input placeholder="Dein Name oder Deckname" maxlength="20" autocomplete="off" aria-label="Dein Name oder Deckname"><button class="btn pri">Senden</button>';
+ COMP.innerHTML='';const f=document.createElement('form');f.className='in nameF';f.innerHTML='<input placeholder="Dein Name oder Deckname" maxlength="20" autocomplete="off" aria-label="Dein Name oder Deckname"><button class="btn pri">Senden</button>';
  f.onsubmit=async e=>{e.preventDefault();const v=f.querySelector('input').value.trim().replace(/\s+/g,' ');
   if(!nameOk(v)||nameKey(v).length<2){$('typing').textContent='Bitte 2 bis 20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen und Bindestrich.';return}
   $('typing').textContent='';COMP.innerHTML='';S.name=v;save();updName();add({k:'me',x:v});await say('F',NW);if(my===token)advance()};
  COMP.appendChild(f);f.querySelector('input').focus()}
+
+/* ===================== LIVE-ÜBERSICHT (Klasse + Deckname) ===================== */
+/* Meldet Kapitel, Schritt, aktuelle Aufgabe, gelöste Kapitel und Sterne an den Server (server/worker.js).
+   Logbuch und Programme bleiben auf dem Gerät. Ohne Netz wird die Meldung später nachgeholt.
+   Klasse und Deckname stehen in S.klasse und S.name; S.ohneKlasse = "nicht mehr fragen". */
+const kFmt=k=>k.slice(0,3)+'-'+k.slice(3);
+const TIERE=['Falke','Dachs','Fuchs','Luchs','Otter','Igel','Biber','Eule','Wiesel','Rabe','Specht','Hecht','Elster','Marder','Kauz','Kranich','Storch','Robbe','Gecko','Möwe','Krake','Panda','Puma','Lurch'];
+const LLAB={ask:'Frage',quiz:'Quiz',cls:'Zuordnung',multi:'Auswahl',code:'Programm',reply:'Antwortwahl',log:'Logbuch',end:'Kapitel geschafft'};
+let liveHold=false,liveLast='',liveBusy=false,liveT=null,liveStat='',lastIn=Date.now(),lastDa=0,klPend='';
+/* text/plain: einfache Anfrage ohne Vorabprüfung (CORS-Preflight), der Server liest JSON trotzdem */
+const liveApi=(p,o)=>fetch(LIVE+p,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(o)}).then(async r=>({s:r.status,j:await r.json().catch(()=>({}))}));
+const liveReady=()=>LIVE&&S.klasse&&S.name&&!liveHold;
+function liveSnap(){const c=chap(),i=idx(),st=c.steps[i]||{};const t=st.t==='code'?strip(st.task||''):st.t==='end'?'':(st.q||'');
+ return {k:S.klasse.k,n:S.name,ch:S.ch,ct:c.title,i,sn:c.steps.length,a:(st.opt?'⭐ ':'')+(LLAB[st.t]||'')+(t?': '+t.replace(/\s+/g,' ').trim().slice(0,90):''),d:S.done,s:Object.keys(S.stars).length}}
+async function liveSend(){if(!liveReady()||liveBusy)return;const o=liveSnap(),j=JSON.stringify(o);if(j===liveLast)return;liveBusy=true;
+ try{const r=await liveApi('/api/stand',o);if(r.s===200){liveLast=j;liveStat='ok';lastDa=Date.now()}
+  else if(r.s===404){liveStat='';S.klasse=null;save();add({k:'sys',x:'Deine Klasse gibt es in der Übersicht nicht mehr. Du spielst ohne Klasse weiter.'})}else liveStat='fehler'}
+ catch(e){liveStat='offline'}
+ liveBusy=false;updKl()}
+function liveSoon(){if(!LIVE||!S||!S.klasse)return;clearTimeout(liveT);liveT=setTimeout(liveSend,1500)}
+['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{lastIn=Date.now()},true));
+/* Alle 30 s: Nicht übertragenes nachholen. Alle 2 min ein Lebenszeichen, solange jemand am Gerät spielt. */
+setInterval(()=>{if(!liveReady())return;if(JSON.stringify(liveSnap())!==liveLast){liveSend();return}
+ if(document.visibilityState==='visible'&&Date.now()-lastIn<300000&&Date.now()-lastDa>110000){lastDa=Date.now();
+  liveApi('/api/da',{k:S.klasse.k,n:S.name}).then(()=>{liveStat='ok';updKl()},()=>{liveStat='offline';updKl()})}},30000);
+addEventListener('online',()=>liveSend());
+function updKl(){const e=$('klInfo');if(!LIVE){e.hidden=true;return}e.hidden=false;
+ const st={ok:'Übertragung ✔',offline:'gerade offline, wird nachgeholt',fehler:'Übertragung gestört, wird wiederholt'}[liveStat]||'wird übertragen …';
+ e.innerHTML=(S.klasse?`🏫 Klasse <b>${esc(S.klasse.name)}</b> · Deckname <b>${esc(S.name)}</b> · ${st} `:'🏫 Du spielst ohne Klasse. ')+`<button class="btn" id="klChange" type="button">${S.klasse?'Ändern':'Klasse eintragen'}</button>`}
+function openKl(){$('klCode').value=S.klasse?kFmt(S.klasse.k):'';$('klName').value=S.klasse?S.name:'';$('klMsg').textContent='';klPend='';openM('mKl');setTimeout(()=>$(S.klasse?'klName':'klCode').focus(),50)}
+$('klInfo').onclick=e=>{if(e.target.id==='klChange'){closeM();openKl()}};
+$('klDice').onclick=()=>{$('klName').value=TIERE[Math.floor(Math.random()*TIERE.length)]+' '+(10+Math.floor(Math.random()*90))};
+$('klOhne').onclick=()=>{S.ohneKlasse=1;S.klasse=null;save();closeM();updKl()};
+$('klCode').onkeydown=$('klName').onkeydown=e=>{if(e.key==='Enter')$('klOk').click()};
+$('klOk').onclick=async()=>{const code=$('klCode').value,n=$('klName').value.trim().replace(/\s+/g,' ');const msg=t=>{$('klMsg').textContent=t};
+ if(!code.trim())return msg('Bitte den Klassencode von deiner Lehrkraft eingeben.');
+ if(!nameOk(n)||nameKey(n).length<2)return msg('Deckname: 2 bis 20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen und Bindestrich.');
+ msg('Einen Moment …');let r;
+ try{r=await liveApi('/api/klasse',{k:code,n})}catch(e){return msg('Keine Verbindung zum Server. Prüfe das Internet und versuch es nochmal, oder spiel erst einmal ohne Klasse weiter.')}
+ if(r.s===404)return msg('Diesen Klassencode gibt es nicht. Bitte genau abschreiben.');
+ if(r.s!==200)return msg('Das hat nicht geklappt. Bitte gleich nochmal versuchen.');
+ const same=S.klasse&&S.klasse.k===r.j.code&&nameKey(S.name)===nameKey(n),pk=r.j.code+'|'+nameKey(n);
+ if(r.j.vergeben&&!same&&klPend!==pk){klPend=pk;return msg(`Den Decknamen „${n}“ gibt es in der Klasse ${r.j.klasse} schon. Nimm bitte einen anderen. Bist du das selbst, z. B. an einem anderen Gerät? Dann klick nochmal auf „Los geht’s“.`)}
+ const old=S.name,had=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3),wait=!!COMP.querySelector('.nameF');
+ /* Neues Gerät mit vergebenem Decknamen (z. B. zu Hause): erst den Spielstand laden lassen, sonst springt die Übersicht zurück */
+ const neu=!S.done.length&&Object.keys(S.idx).every(k=>k==='1'&&S.idx[k]<=NAMEI);
+ const heim=r.j.vergeben&&!same&&neu;liveHold=heim;
+ S.klasse={k:r.j.code,name:r.j.klasse};delete S.ohneKlasse;S.name=n;liveLast='';liveStat='';save();updName();closeM();liveHold=heim;updKl();renderLog();liveSend();
+ add({k:'sys',x:'Klasse '+r.j.klasse+' ✔ · Deckname: '+n});
+ if(heim){openSave();$('svName').value=n;$('svMsg').textContent='Willkommen zurück! Gib hier deinen Spielstand-Code ein und klicke auf „Laden“, dann spielst du an deinem letzten Stand weiter.';$('svIn').focus()}
+ else if(old&&nameKey(old)!==nameKey(n)&&had){add({k:'sys',x:'Neuer Deckname, deshalb hat sich auch dein Spielstand-Code geändert. Schreib dir den neuen Code und deinen Decknamen auf.'});openSave()}
+ if(wait)advance()};
 
 /* ===================== CHAT-DARSTELLUNG ===================== */
 const LOG=$('log'),COMP=$('comp');
@@ -203,9 +257,9 @@ $('kapReset').onclick=()=>{if($('kapReset').dataset.sure!=='1'){$('kapReset').da
 let allT=0;const allOff=()=>{allT=0;$('allReset').textContent='Alles zurücksetzen';$('kapMsg').textContent=''};
 $('allReset').onclick=()=>{if(!allT){allT=Date.now();$('allReset').textContent='Ja, alles löschen';$('kapMsg').textContent='Achtung: Alle Kapitel, Sterne, Spuren, Programme und dein Logbuch werden auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Über 💾 kannst du vorher deinen Spielstand sichern.';return}
  if(Date.now()-allT<800)return;S=fresh();save();location.reload()};
-const openM=id=>{$(id).classList.add('on')};const closeM=()=>document.querySelectorAll('.modal.on').forEach(m=>{if(m.id!=='mIn')m.classList.remove('on')});
+const openM=id=>{$(id).classList.add('on')};const closeM=()=>{liveHold=false;document.querySelectorAll('.modal.on').forEach(m=>{if(m.id!=='mIn')m.classList.remove('on')})};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);
-$('bKap').onclick=()=>{allOff();updKap();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
+$('bKap').onclick=()=>{allOff();updKap();updKl();openM('mKap')};$('bAkte').onclick=()=>{updAkte();openM('mAkte')};$('bLog').onclick=()=>{updLog();openM('mLog')};
 /* Trennleiste zwischen Chat und Python-Fenster */
 const MAIN=document.querySelector('.main');
 try{const w=localStorage.getItem('fall012-cw'),h=localStorage.getItem('fall012-chh');if(w)MAIN.style.setProperty('--cw',w);if(h)MAIN.style.setProperty('--chh',h)}catch(e){}
@@ -465,7 +519,8 @@ function rebuild(n,upto){const c=CH.find(x=>x.nr===n);const lg=[],cl=[];
   (st.vids||[]).forEach(v=>lg.push(vidE(v)));
   if(n===1&&j===NAMEI&&S.name)lg.push({k:'m',w:'F',x:NQ},{k:'me',x:S.name},{k:'m',w:'F',x:NW})});
  S.logs[n]=lg;S.clues[n]=cl}
-function applyState(o,extra,name){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
+function applyState(o,extra,name){const keep={lb:S.lb,progs:S.progs,vfs:S.vfs},kl={klasse:S.klasse||null,ohneKlasse:S.ohneKlasse};S=fresh();if(extra){S.lb=extra.lb||{};S.progs=extra.progs||{};S.vfs=extra.vfs||{}}else Object.assign(S,keep);
+ S.klasse=kl.klasse;if(kl.ohneKlasse)S.ohneKlasse=1;liveLast='';
  S.name=name;updName();
  S.done=o.done;S.stars=o.stars;S.ch=o.ch;S.unl=[...new Set([1,o.ch,...o.done,...o.done.map(n=>n+1)])].filter(n=>CH.find(c=>c.nr===n));
  o.done.forEach(n=>{const c=CH.find(x=>x.nr===n);const e=c.steps.findIndex(s=>s.t==='end');S.idx[n]=e;rebuild(n,e)});
@@ -499,6 +554,10 @@ window.__save={makeCode,readCode,tryLoad};$('svLoad').onclick=()=>tryLoad($('svI
 if(!S.unl.includes(S.ch))S.ch=1;
 if(location.hash==='#schnell')fast=true;
 updName();updAkte();updKap();updStars();renderLog();loadCode();advance();
+updKl();$('ltLive').hidden=!LIVE;
+/* Noch keine Klasse gewählt (auch bei Spielständen von vor der Live-Übersicht): einmal fragen */
+if(LIVE&&!S.klasse&&!S.ohneKlasse&&!/^#[cs]=/.test(location.hash))openKl();
+liveSend();
 if(/^#[cs]=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}
  const has=S.done.length||Object.keys(S.idx).some(k=>S.idx[k]>3);if(!has)tryLoad(h);else{openSave();$('svIn').value=h;$('svMsg').textContent='Aus dem Link wurde ein Spielstand erkannt. Gib deinen Namen ein und klicke auf „Laden“, um ihn zu übernehmen.'}}
 }

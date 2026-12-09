@@ -10,15 +10,18 @@ und Spieler sind ihre IT-Forensik: Jedes Rätsel wird mit einem kleinen Python-P
 - eingebautes Python-Fenster wie TigerJython (Python 2, `input()`-Dialog, GPanel, Dateien)
 - Pflicht- und Zusatzaufgaben, gestufte Tipps, Erklärkästen
 - Logbuch zum Mitschreiben, Ermittlungsakte
-- eigener Name oder Deckname im Chat (bleibt im Browser, wird nirgendwohin geschickt)
+- eigener Name oder Deckname im Chat (ohne Klasse bleibt er im Browser)
 - Spielstand-Code und QR-Code zum Weiterspielen an einem anderen Rechner, nur zusammen mit dem Namen
 - Neu anfangen: 📖 Kapitel → **Alles zurücksetzen** (löscht Fortschritt und Logbuch auf diesem Gerät)
 - Lehrerversion: **Strg+Alt+L** (Lösungen, Sprünge, alle Kapitel freischalten, Selbsttest)
+- **Live-Übersicht** für Lehrkräfte (`lehrer.html`): Mit Klassencode und Deckname sieht die Lehrkraft, wer in welchem
+  Kapitel ist und wo jemand hängt, auch bei Arbeit zu Hause. Freiwillig, nur Decknamen, kein Logbuch, keine Programme.
+  Einrichtung: [server/README.md](server/README.md), Datenschutz: [server/DATENSCHUTZ.md](server/DATENSCHUTZ.md)
 
 ## Entwickeln
 
 ```
-python3 tools/build.py   # baut index.html aus src/
+python3 tools/build.py   # baut index.html und lehrer.html aus src/
 node tools/check.js      # prüft die Kapiteldaten
 ```
 

@@ -1,0 +1,23 @@
+# Cloudflare Worker für die Live-Übersicht von Fall 0.12.
+# Einrichtung: siehe server/README.md
+name = "fall012"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Keine Aufrufprotokolle bei Cloudflare speichern (Datenschutz).
+[observability]
+enabled = false
+
+[vars]
+# Nur diese Seiten dürfen den Server benutzen (Spiel und Lehrerseite auf GitHub Pages, lokal zum Testen).
+ERLAUBT = "https://benedictkonrad-arch.github.io,http://localhost:8715,http://127.0.0.1:8715"
+# Einträge ohne Lebenszeichen werden nach so vielen Tagen automatisch gelöscht.
+AUFBEWAHRUNG_TAGE = "120"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fall012"
+database_id = "c93c8eca-045b-4a49-9a75-f04ed8828bce"   # angelegt mit --jurisdiction eu
+
+[triggers]
+crons = ["17 3 * * *"]
