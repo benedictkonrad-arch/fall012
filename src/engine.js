@@ -2,8 +2,13 @@
 /* ===================== HILFSFUNKTIONEN ===================== */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const md=s=>{let h=esc(s);h=h.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre>'+c+'</pre>');h=h.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h.replace(/\n(?![^<]*<\/pre>)/g,'<br>')};
+/* Code und Codeblöcke werden vorher weggepackt, damit ** darin (Potenz) nicht als fett gilt */
+const md=s=>{const keep=[];const k=x=>'\u0000'+(keep.push(x)-1)+'\u0000';let h=esc(s);
+ h=h.replace(/```([\s\S]*?)```/g,(m,c)=>k('<pre>'+c+'</pre>')).replace(/`([^`]+)`/g,(m,c)=>k('<code>'+c+'</code>'));
+ h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');return h.replace(/\u0000(\d+)\u0000/g,(m,n)=>keep[n])};
 window.norm=s=>String(s).toLowerCase().replace(/"/g,"'").replace(/\s+/g,'').replace(/^'|'$/g,'').replace(/,(?=\d)/g,'.');
+/* Ein Punkt (oder !) am Ende der Antwort zählt nicht als Fehler, außer die richtige Antwort endet selbst so */
+const sameA=(a,v,f)=>f(a)===f(v)||(!/[.!]$/.test(String(a).trim())&&f(a)===f(String(v).trim().replace(/[.!]+$/,'')));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NOPE=['Hm, das passt noch nicht.','Nicht ganz. Schau nochmal genau hin.','Leider falsch. Probier’s nochmal, oder hol dir einen Tipp.','Knapp daneben ist auch vorbei. 😉'];
 const strip=h=>String(h).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
@@ -25,7 +30,11 @@ function fresh(){return {name:'',ch:1,unl:[1],done:[],idx:{},logs:{},clues:{},co
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=fresh()}
 /* Live-Übersicht nur, wenn in config.js eine Server-Adresse steht und die Seite über http(s) läuft */
 const LIVE=typeof LIVE_URL==='string'&&/^https?:\/\//.test(LIVE_URL)&&/^https?:$/.test(location.protocol)?LIVE_URL.replace(/\/+$/,''):'';
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}liveSoon()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}liveSoon();updPos()};
+/* Anzeige im Chat-Kopf, wo man gerade ist. „Schritt“ zählt wie in der Lehrerversion (Strg+Alt+L) */
+function updPos(){const el=document.getElementById('chPos'),c=CH.find(x=>x.nr===S.ch);if(!el||!c)return;
+ const t=c.steps.filter(s=>['ask','quiz','cls','multi','code','log'].includes(s.t)),j=S.idx[S.ch]||0,k=t.filter(s=>c.steps.indexOf(s)<j).length;
+ el.innerHTML=`<b>Kapitel ${S.ch}</b> · Schritt ${j}<br>Aufgabe ${Math.min(k+1,t.length)} von ${t.length}`}
 const chap=()=>CH.find(c=>c.nr===S.ch);
 const idx=()=>S.idx[S.ch]||0;
 const logArr=()=>(S.logs[S.ch]=S.logs[S.ch]||[]);
@@ -118,7 +127,8 @@ function bubble(e){
  if(e.k==='me')return `<div class="row me"><div class="bub">${S.name?`<div class="n">${esc(S.name)}</div>`:''}${md(e.x)}</div></div>`;
  const w=WHO[e.w]||WHO.L;
  const body=e.k==='video'?vidHtml(e):e.k==='doc'?`<div class="doc"><h4>📎 ${esc(e.title)}</h4>${e.html==='PLAN'?planSvg():e.html}</div>`:md(withName(e.x));
- return `<div class="row${e.k==='video'?' vrow':''}"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub"><div class="n" style="color:${w.c}">${w.n}</div>${body}</div></div>`;
+ const qt=e.q?`<span class="tag ${e.q===2?'z':''}">${e.q===2?'⭐ Zusatzaufgabe':'Aufgabe'}</span>`:'';
+ return `<div class="row${e.k==='video'?' vrow':''}"><div class="ava" style="background:${w.c}">${w.a}</div><div class="bub${e.q?' qb':''}"><div class="n" style="color:${w.c}">${qt}${w.n}</div>${body}</div></div>`;
 }
 /* Automatisch nach unten scrollen */
 let stick=true;
@@ -131,7 +141,7 @@ LOG.addEventListener('error',e=>{if(e.target.tagName!=='VIDEO')return;const d=do
 new MutationObserver(()=>{stick=true;down()}).observe(COMP,{childList:true});
 new MutationObserver(()=>{if(stick)down()}).observe($('typing'),{childList:true,characterData:true,subtree:true});
 function add(e){logArr().push(e);save();LOG.insertAdjacentHTML('beforeend',bubble(e));stick=true;down()}
-function renderLog(){LOG.innerHTML=logArr().map(bubble).join('');stick=true;down()}
+function renderLog(){LOG.innerHTML=logArr().map(bubble).join('');stick=true;down();updPos()}
 let fast=false;
 async function typing(w,len){if(fast)return;const n=(WHO[w]||WHO.L).n;$('typing').innerHTML=esc(n)+' schreibt<i></i><i></i><i></i>';await sleep(Math.min(1600,400+len*13));$('typing').innerHTML=''}
 
@@ -168,7 +178,10 @@ function skipBtn(st,i){
  b.onclick=()=>{add({k:'sys',x:'Zusatzaufgabe übersprungen'});done()};return b;
 }
 function wrong(st,n){return st.no&&n===0?st.no:NOPE[n%NOPE.length]}
-async function askOnce(st,i,w){const key=S.ch+'-'+i;if(!S.q[key]){S.q[key]=1;save();if(st.opt)add({k:'sys',x:'⭐ Zusatzaufgabe'});await say(w||st.w||'F',st.q)}}
+/* Ergebnisse gelöster Quiz-/Zuordnungsaufgaben bleiben im Chat stehen (werden oft in der nächsten Aufgabe gebraucht) */
+function resTab(items){const n=Math.max(...items.map(x=>String(x[0]).length));return '```'+items.map(x=>String(x[0]).padEnd(n)+'  →  '+x[1]).join('\n')+'```'}
+/* Aufgaben im Chat sind farbig markiert (wie die Aufgabe im Python-Fenster) */
+async function askOnce(st,i,w){const key=S.ch+'-'+i;if(!S.q[key]){S.q[key]=1;save();if(st.opt)add({k:'sys',x:'⭐ Zusatzaufgabe'});const ww=w||st.w||'F';await typing(ww,st.q.length);add({k:'m',w:ww,x:st.q,q:st.opt?2:1})}}
 function row(...els){const d=document.createElement('div');d.className='opts';els.filter(Boolean).forEach(e=>d.appendChild(e));return d}
 function pbtn(t){const b=document.createElement('button');b.className='btn pri';b.type='button';b.textContent=t;return b}
 async function solved(st,i,msg){COMP.innerHTML='';if(st.opt)star(i);await say(st.w||'F',msg||['Genau!','Richtig.','Sehr gut.','Stimmt!'][Math.floor(Math.random()*4)]);done()}
@@ -180,10 +193,10 @@ function show(st,i,my){
  if(st.t==='ask'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';let n=0;
   const f=document.createElement('form');f.className='in';f.innerHTML='<input placeholder="Antwort eingeben" autocomplete="off" aria-label="Antwort"><button class="btn pri">Senden</button>';
   f.onsubmit=async e=>{e.preventDefault();const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;inp.value='';add({k:'me',x:v});
-   const ok=st.fn?st.fn(v):st.exact?st.a.some(a=>a===v.replace(/^["']|["']$/g,'').trim()):st.a.some(a=>norm(a)===norm(v));
+   const ok=st.fn?(st.fn(v)||(/[.!]$/.test(v)&&st.fn(v.replace(/[.!]+$/,'').trim()))):st.exact?st.a.some(a=>sameA(a,v,x=>String(x).replace(/^["']|["']$/g,'').trim())):st.a.some(a=>sameA(a,v,norm));
    if(ok)solved(st,i,st.ok);else await say(st.w||'F',wrong(st,n++))};
   COMP.append(f,row(hb,sb));f.querySelector('input').focus()})();return}
- if(st.t==='log'){(async()=>{const key=S.ch+'-'+i;if(!S.q[key]){S.q[key]=1;save();await say(st.w||'F','📓 '+st.q)}if(my!==token)return;COMP.innerHTML='';
+ if(st.t==='log'){(async()=>{const key=S.ch+'-'+i;if(!S.q[key]){S.q[key]=1;save();await typing(st.w||'F',st.q.length);add({k:'m',w:st.w||'F',x:'📓 '+st.q,q:1})}if(my!==token)return;COMP.innerHTML='';
   const d=document.createElement('div');d.className='logstep';d.innerHTML=`<div class="qtitle">Logbuch-Eintrag (mindestens ${st.min||20} Zeichen)</div>`;
   const ta=document.createElement('textarea');ta.placeholder='In eigenen Worten …';ta.value=(S.lb[key]&&S.lb[key].a)||'';d.appendChild(ta);
   const b=pbtn('Ins Logbuch eintragen');b.onclick=async()=>{const v=ta.value.trim();if(v.length<(st.min||20)){$('typing').textContent='Schreib noch ein bisschen mehr (mindestens '+(st.min||20)+' Zeichen).';return}
@@ -192,8 +205,8 @@ function show(st,i,my){
  if(st.t==='quiz'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';
   const g=document.createElement('form');g.className='quiz';g.innerHTML=st.items.map((it,j)=>`<code>${esc(it[0])}</code><input data-j="${j}" autocomplete="off" aria-label="${esc(it[0])}">`).join('');
   const b=pbtn('Prüfen');
-  b.onclick=async()=>{let okc=0;g.querySelectorAll('input').forEach(inp=>{const it=st.items[inp.dataset.j];const ok=st.cs?normCS(inp.value)===normCS(it[1]):norm(inp.value)===norm(it[1]);inp.className=ok?'ok':'no';if(ok)okc++});
-   if(okc===st.items.length){add({k:'me',x:'Alle '+okc+' richtig ✔'});solved(st,i,'Alles richtig. Weiter geht’s.')}
+  b.onclick=async()=>{let okc=0;g.querySelectorAll('input').forEach(inp=>{const it=st.items[inp.dataset.j];const ok=sameA(it[1],inp.value,st.cs?normCS:norm);inp.className=ok?'ok':'no';if(ok)okc++});
+   if(okc===st.items.length){add({k:'me',x:'Alle '+okc+' richtig ✔\n'+resTab(st.items)});solved(st,i,'Alles richtig. Weiter geht’s.')}
    else{$('typing').textContent=okc+' von '+st.items.length+' richtig. Die rot markierten nochmal prüfen.'}};
   g.onsubmit=e=>{e.preventDefault();b.click()};
   COMP.append(g,row(b,hb,sb))})();return}
@@ -203,7 +216,7 @@ function show(st,i,my){
   g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const seg=b.parentNode;seg.querySelectorAll('button').forEach(x=>x.classList.remove('on','no'));b.classList.add('on');sel[seg.dataset.j]=b.dataset.o};
   const b=pbtn('Prüfen');
   b.onclick=async()=>{let okc=0;st.items.forEach((it,j)=>{const seg=g.querySelector(`[data-j="${j}"]`);const on=seg.querySelector('.on');if(sel[j]===it[1])okc++;else if(on)on.classList.add('no')});
-   if(okc===st.items.length){add({k:'me',x:'Alle '+okc+' richtig zugeordnet ✔'});solved(st,i,'Perfekt.')}
+   if(okc===st.items.length){add({k:'me',x:'Alle '+okc+' richtig zugeordnet ✔\n'+resTab(st.items)});solved(st,i,'Perfekt.')}
    else $('typing').textContent=okc+' von '+st.items.length+' richtig.'};
   COMP.append(g,row(b,hb,sb))})();return}
  if(st.t==='multi'){(async()=>{await askOnce(st,i);if(my!==token)return;COMP.innerHTML='';
@@ -214,7 +227,7 @@ function show(st,i,my){
   COMP.append(d,row(b,hb,sb))})();return}
  if(st.t==='code'){
   if(st.opt&&!S.q[S.ch+'-'+i]){S.q[S.ch+'-'+i]=1;add({k:'sys',x:'⭐ Zusatzaufgabe'})}
-  const l=document.createElement('span');l.className='qtitle';l.textContent='➜ Aufgabe im Python-Fenster. Starte dein Programm mit ▶ – es wird automatisch geprüft.';
+  const l=document.createElement('span');l.className='qbar';l.innerHTML=`<span class="tag ${st.opt?'z':''}">${st.opt?'⭐ Zusatzaufgabe':'Aufgabe'}</span>➜ Programmieraufgabe im Python-Fenster. Starte dein Programm mit ▶, es wird automatisch geprüft.`;
   COMP.appendChild(row(l,hb,sb));
   const key=S.ch+'-'+i;if(st.start!=null&&!S.code['started'+key]){S.code['started'+key]=1;setCode(st.start);save()}
   setTask(st,i);return}
@@ -514,7 +527,8 @@ function readCode(str,name){const t=String(str).toUpperCase().replace(/[^0-9A-Z]
 function rebuild(n,upto){const c=CH.find(x=>x.nr===n);const lg=[],cl=[];
  c.steps.slice(0,upto).forEach((st,j)=>{if(st.t==='m')lg.push({k:'m',w:st.w,x:st.x});else if(st.t==='sys')lg.push({k:'sys',x:st.x});else if(st.t==='doc')lg.push({k:'doc',w:st.w||'F',title:st.title,html:st.html});
   else if(st.t==='info')lg.push({k:'info',title:st.title,x:st.x});else if(st.t==='clue'){lg.push({k:'clue',x:st.x});cl.push(st.x)}
-  else if(st.q){lg.push({k:'m',w:st.w||'F',x:(st.t==='log'?'📓 ':'')+st.q});S.q[n+'-'+j]=1}
+  else if(st.q){lg.push({k:'m',w:st.w||'F',x:(st.t==='log'?'📓 ':'')+st.q,q:st.opt?2:1});S.q[n+'-'+j]=1;
+   if((st.t==='quiz'||st.t==='cls')&&(!st.opt||S.stars[n+'-'+j]))lg.push({k:'me',x:'Gelöst ✔\n'+resTab(st.items)})}
   else if(st.t==='code'){lg.push({k:'me',x:'✔ '+strip(st.task).slice(0,70)+'…'});S.code['started'+n+'-'+j]=1}
   (st.vids||[]).forEach(v=>lg.push(vidE(v)));
   if(n===1&&j===NAMEI&&S.name)lg.push({k:'m',w:'F',x:NQ},{k:'me',x:S.name},{k:'m',w:'F',x:NW})});
