@@ -21,7 +21,7 @@ Die Teilnahme an der Übersicht ist freiwillig. Im Spiel gibt es den Knopf „Oh
 | Deckname (kein echter Name, siehe unten) | `Falke 27` |
 | Kapitel, Kapiteltitel, Schritt im Kapitel | `Kapitel 6 · Schritt 18 von 52` |
 | Kurzbeschreibung der aktuellen Aufgabe (Spielinhalt) | `Programm: Würfle zehnmal …` |
-| gelöste Kapitel, Anzahl gelöster Zusatzaufgaben | `1,2,3,4,5` · `3` |
+| gelöste Kapitel, gelöste Zusatzaufgaben (Anzahl und welche) | `1,2,3,4,5` · `3` · `3-24,6-12` |
 | Zeitpunkte: erste Meldung, letzter Fortschritt, letztes Lebenszeichen | |
 
 **Nicht** gespeichert werden: echte Namen, E-Mail-Adressen, IP-Adressen, Logbuch-Texte, Programme der
@@ -54,6 +54,9 @@ bleiben es personenbezogene Daten, allerdings mit geringem Risiko.
 - Die Übersicht ist nur mit dem **Lehrerschlüssel** abrufbar, den die Lehrkraft selbst festlegt.
   Er ist auf dem Server als Geheimnis hinterlegt und steht nicht im Quelltext.
 - Nur das Spiel und die Lehrerseite auf der eigenen Adresse dürfen den Server benutzen.
+- Die Lehrerseite kann aus diesen Angaben den **Spielstand-Code** eines Decknamens ausrechnen (🔑), z. B. wenn ein Code
+  verloren gegangen ist. Dafür werden keine zusätzlichen Daten gespeichert. Der Code stellt nur Kapitel, Schritt, gelöste Kapitel
+  und Sterne wieder her, nicht Logbuch oder Programme (die liegen nur im Browser der Schülerinnen und Schüler).
 
 ## Löschung
 

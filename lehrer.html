@@ -44,6 +44,9 @@ th[data-s]:hover{color:var(--ink)}
 details summary{cursor:pointer;font-weight:600}
 textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 [hidden]{display:none!important}
+.sk{border:0;background:none;cursor:pointer;font-size:13px;padding:0 4px;opacity:.55}.sk:hover{opacity:1}
+#sc{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}#sc.on{display:flex}
+#sc .card{max-width:520px;width:100%}#sc .code{font-size:24px;letter-spacing:2px;margin:6px 0 10px;user-select:all}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;padding:6px 12px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--head);color:#fff}
@@ -128,6 +131,16 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
  </div>
 </main>
 <div id="gross" title="Klicken zum Schließen"><div class="t" id="gName"></div><div class="code" id="gCode"></div><div class="t">Im Spiel eingeben, dazu einen <b>Decknamen</b> wählen</div></div>
+<div id="sc" role="dialog" aria-modal="true" aria-labelledby="scT"><div class="card">
+ <h2 id="scT" style="margin-top:0;font-size:17px">🔑 Spielstand-Code</h2>
+ <div class="mute">Deckname</div><div><b id="scN"></b></div>
+ <div class="code" id="scC"></div>
+ <div class="row"><button class="btn pri" id="scK">Kopieren</button><button class="btn" id="scX">Schließen</button><span class="mute" id="scM"></span></div>
+ <div class="hint" id="scW" style="margin-top:12px" hidden></div>
+ <p class="mute" style="margin-bottom:0">Im Spiel oben auf <b>💾 Spielstand</b> klicken, den Code eingeben und <b>Laden</b> drücken, zusammen mit <b>genau diesem Decknamen</b>.
+ Der Code stellt Kapitel, Schritt, gelöste Kapitel und Sterne wieder her. <b>Logbuch und Programme</b> kann er nicht zurückholen: Die liegen nur im Browser der Schülerin oder des Schülers und nie auf dem Server.
+ Der Code entspricht dem Stand der letzten Meldung (siehe „Zuletzt aktiv“).</p>
+</div></div>
 <!-- Kapiteldaten des Spiels (für die Aufgaben je Kapitel). Fehlen sie, bleibt nur die Kapitelübersicht. -->
 <script src="kapitel.js"></script>
 <script>
@@ -150,6 +163,15 @@ const KAPD={};
 try{CH.forEach(c=>{const st=c.steps.filter(s=>s.t!=='video');
  KAPD[c.nr]={title:c.title,topic:c.topic,end:st.findIndex(s=>s.t==='end'),
   aufg:st.map((s,j)=>({s,j})).filter(x=>TYP[x.s.t]).map(({s,j})=>({j,t:s.t,opt:!!s.opt,txt:(s.t==='code'?strip(s.task||''):(s.q||'')).replace(/[`*]/g,'').replace(/\s+/g,' ').trim()}))}})}catch(e){}
+/* Spielstand-Code wie im Spiel (makeCode/cks in engine.js, Version 2 mit Namen). Diese Teile müssen mit engine.js übereinstimmen. */
+const OPTS=[];try{CH.forEach(c=>c.steps.filter(s=>s.t!=='video').forEach((s,j)=>{if(s.opt)OPTS.push(c.nr+'-'+j)}))}catch(e){}
+const SB=Math.max(24,OPTS.length),B32='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',NB=2+5+7+18+SB+8,NC=Math.ceil(NB/5);
+function cks(v,name){let c=7;for(const z of nameKey(name))c=(c*31+z.codePointAt(0))%251;while(v>0n){c=(c*31+Number(v&255n))%251;v>>=8n}return c}
+function spielCode(e){if(!OPTS.length||!nameKey(e.name))return '';let v=0n;const put=(x,b)=>{v=(v<<BigInt(b))|(BigInt(x)&((1n<<BigInt(b))-1n))};
+ put(2,2);put(e.kapitel,5);put(Math.min(127,e.schritt),7);let dm=0n;(e.geloest||'').split(',').map(Number).filter(n=>n>0&&n<=18).forEach(n=>dm|=1n<<BigInt(n-1));put(dm,18);
+ const z=new Set((e.sternliste||'').split(',').filter(Boolean));let sm=0n;OPTS.forEach((k,i)=>{if(z.has(k))sm|=1n<<BigInt(i)});put(sm,SB);put(cks(v,e.name),8);
+ let s='';for(let i=0;i<NC;i++){s=B32[Number(v&31n)]+s;v>>=5n}return s.match(/.{1,4}/g).join('-')}
+window.__spielCode=spielCode;
 if(Object.keys(KAPD).length)KAP.splice(0,KAP.length,...Object.keys(KAPD).map(Number).sort((a,b)=>a-b).map(n=>[n,KAPD[n].title,KAPD[n].topic]));
 const API=typeof LIVE_URL==='string'&&/^https?:\/\//.test(LIVE_URL)?LIVE_URL.replace(/\/+$/,''):'';
 const SK='fall012-lehrer';
@@ -187,7 +209,7 @@ function zeig(){if(!daten)return;const jetzt=Date.now()+diff,zu=zuordnung(),echt
  document.querySelectorAll('.echt').forEach(e=>e.hidden=!echt);
  $('tb').innerHTML=rows.map(e=>{const p=Math.min(100,Math.round(e.schritt/Math.max(1,e.schritte-1)*100));
   const s=e.st===3?'<span class="dot an"></span>spielt':e.st===2?`<span class="dot fest"></span>seit ${Math.round((jetzt-e.fortschritt)/60000)} min hier`:'<span class="dot"></span>offline';
-  return `<tr><td style="white-space:nowrap">${s}</td><td><b>${esc(e.name)}</b></td>${echt?`<td>${esc(e.echt)||'<span class="mute">?</span>'}</td>`:''}
+  return `<tr><td style="white-space:nowrap">${s}</td><td style="white-space:nowrap"><b>${esc(e.name)}</b>${skB(e)}</td>${echt?`<td>${esc(e.echt)||'<span class="mute">?</span>'}</td>`:''}
    <td style="white-space:nowrap">Kap. ${e.kapitel} · ${e.schritt}/${e.schritte}<div class="mute" style="font-size:12px">${esc(e.ktitel)}</div><div class="bar"><i style="width:${p}%"></i></div></td>
    <td class="auf">${esc(e.aufgabe)||'<span class="mute">liest gerade</span>'}</td><td title="${esc(e.geloest)}">${e.gel}</td><td>${e.sterne}</td>
    <td style="white-space:nowrap">${vor(jetzt-e.aktiv)}</td><td><button class="x" data-del="${esc(e.nkey)}" data-n="${esc(e.name)}" title="Eintrag löschen">🗑</button></td></tr>`}).join('');
@@ -204,7 +226,7 @@ function raster(rows,jetzt,echt){
   const hier=rows.filter((e,i)=>e.kapitel===n&&!sets[i].has(n)).length,ok=sets.filter(s=>s.has(n)).length;
   return `<th class="kh${det===n?' sel':''}" data-k="${n}" title="Kapitel ${n}: ${esc(t)}${tp?' ('+esc(tp)+')':''} · klicken für alle Aufgaben">${n}<small>${hier?hier+' hier':'&nbsp;'}</small><small>${ok?ok+' ✔':'&nbsp;'}</small></th>`}).join('')+'</tr></thead><tbody>';
  rows.forEach((e,i)=>{const s=sets[i],cls=e.st===3?' an':e.st===2?' fest':'';
-  h+=`<tr><td class="nm"><span class="dot${cls}"></span><b>${esc(e.name)}</b>${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`;
+  h+=`<tr><td class="nm"><span class="dot${cls}"></span><b>${esc(e.name)}</b>${skB(e)}${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`;
   kap.forEach(([n,t])=>{
    if(n===e.kapitel&&!s.has(n)){const p=Math.min(100,Math.round(e.schritt/Math.max(1,e.schritte-1)*100));
     const wo=e.st===2?`, seit ${Math.round((jetzt-e.fortschritt)/60000)} min am selben Schritt`:e.st===3?', spielt gerade':', zuletzt '+vor(jetzt-e.aktiv);
@@ -216,6 +238,16 @@ function raster(rows,jetzt,echt){
  h+=rows.length?`<div class="leg mute"><span><i style="background:light-dark(#d7efdd,#1f3a29)"></i>gelöst</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--ok)"></i>aktuelles Kapitel, spielt gerade</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--warn)"></i>länger am selben Schritt</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--mute)"></i>offline</span><span>Zahl = Schritt / Schritte im Kapitel · Maus auf ein Feld zeigt die Aufgabe${Object.keys(KAPD).length?' · <b>Klick auf ein Kapitel zeigt alle Aufgaben</b>':''}</span></div>`
   :'<p class="mute">Noch niemand dabei. Sobald jemand im Spiel den Klassencode eingibt, erscheint er hier.</p>';
  $('raster').innerHTML=h;detail(rows,sets,jetzt,echt)}
+/* 🔑 Spielstand-Code eines Decknamens (verlorene Codes nachschauen) */
+const skB=e=>OPTS.length?`<button class="sk" data-sc="${esc(e.nkey)}" title="Spielstand-Code von ${esc(e.name)} zeigen" aria-label="Spielstand-Code von ${esc(e.name)}">🔑</button>`:'';
+function zeigCode(nk){const e=daten&&daten.stand.find(x=>x.nkey===nk);if(!e)return;const c=spielCode(e);if(!c)return;
+ $('scN').textContent=e.name;$('scC').textContent=c;$('scM').textContent='';
+ const fehlt=e.sterne>0&&!e.sternliste;$('scW').hidden=!fehlt;
+ if(fehlt)$('scW').textContent=`Achtung: ${e.name} hat ${e.sterne} Stern${e.sterne>1?'e':''}, aber der Server weiß noch nicht, welche. Mit diesem Code fehlen die Sterne. Sobald ${e.name} einmal weiterspielt, ist der Code vollständig.`;
+ $('sc').classList.add('on');$('scK').focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b){e.stopPropagation();zeigCode(b.dataset.sc)}},true);
+$('scK').onclick=async()=>{try{await navigator.clipboard.writeText($('scC').textContent);$('scM').textContent='Kopiert ✔'}catch(e){$('scM').textContent='Bitte markieren und mit Strg+C kopieren.'}};
+$('scX').onclick=()=>$('sc').classList.remove('on');$('sc').onclick=e=>{if(e.target===$('sc'))$('sc').classList.remove('on')};
 /* Kapitel im Detail: eine Spalte pro Aufgabe, ✔ erledigt, ⭐ Zusatzaufgabe gelöst, – Zusatzaufgabe übersprungen */
 let det=0;
 function detail(rows,sets,jetzt,echt){const el=$('detail'),k=KAPD[det];if(!det||!k||ansicht!=='raster'||!rows.length){el.hidden=true;return}el.hidden=false;
@@ -262,7 +294,7 @@ $('kopieren').onclick=async()=>{if(!daten)return;const zu=zuordnung(),jetzt=Date
   .map(r=>r.map(x=>String(x).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
  try{await navigator.clipboard.writeText(t);$('kopieren').textContent='Kopiert ✔ (in Excel einfügen)'}catch(e){$('kopieren').textContent='Kopieren nicht möglich'}setTimeout(()=>$('kopieren').textContent='Tabelle kopieren',2500)};
 $('grossBtn').onclick=()=>$('gross').classList.add('on');$('gross').onclick=()=>$('gross').classList.remove('on');
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('gross').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('gross').classList.remove('on');$('sc').classList.remove('on')}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&key&&cur)lade()});
 async function start(){$('login').hidden=true;$('app').hidden=false;$('abmelden').hidden=false;await ladeKlassen();lade();clearInterval(timer);
  timer=setInterval(()=>{if(document.visibilityState==='visible'&&cur)lade();else if(daten)zeig()},30000)}

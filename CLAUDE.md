@@ -112,6 +112,10 @@ Aufgaben mit Maus/Tastatur-Callbacks bekommen `ev: 1`, dann wird nach jedem Erei
   keine eigene Schrittnummer und dürfen deshalb überall außer als erster Schritt eines Kapitels ergänzt oder entfernt
   werden, ohne dass Codes, Sterne oder Logbuch verrutschen. Diese Logik nicht entfernen.
 - Link mit Logbuch: `#s=` + deflate + base64url. QR-Code: `#c=CODE`.
+- **Lehrerseite rechnet den Code nach:** `spielCode()` in `src/lehrer.html` (🔑 neben jedem Decknamen) baut den Code aus
+  den Serverdaten (Kapitel, Schritt, gelöste Kapitel, `sternliste`) genau wie `makeCode()`/`cks()` in `engine.js`.
+  Wer das Code-Format ändert, muss beide Stellen gleich ändern und testen (Code im 💾-Dialog des Spiels = Code im 🔑-Fenster,
+  und der Code lässt sich mit dem Decknamen laden).
 
 ## Lehrerversion
 
@@ -132,6 +136,13 @@ Strg+Alt+L öffnet Lösungen, Sprungmarken und „Alle Kapitel freischalten“ (
 - Neue Spalten in der Datenbank: `schema.sql` ändern UND eine `server/migration-N-….sql` für die bestehende Datenbank anlegen
   (`wrangler d1 execute fall012 --remote --file …`), erst dann `wrangler deploy`.
 - `check.js` schlägt Alarm, wenn `LIVE_URL` auf localhost zeigt. Lokal testen mit `wrangler dev` und einer Testkopie.
+
+## Offline-Version (Zip zum Weitergeben)
+
+`python tools/offline.py` (nach `tools/build.py`) baut `offline/Fall012_offline.zip`: `index.html` ohne Live-Übersicht
+und ohne Google-Schriften, die CDN-Bibliotheken aus `offline/lib/` (einmal heruntergeladen, gleiche Versionen wie online),
+`assets/video/` und eine `LIESMICH.txt`. Der Ordner `offline/` steht in `.git/info/exclude` und kommt nicht ins Repo.
+Neue CDN-Bibliotheken in `src/head.html` auch in `LIB` in `tools/offline.py` eintragen, sonst bricht das Skript ab.
 
 ## Veröffentlichen
 
