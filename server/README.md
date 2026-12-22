@@ -25,7 +25,7 @@ Meldet `wrangler` `UNABLE_TO_VERIFY_LEAF_SIGNATURE` (Netz prüft verschlüsselte
 mit `node --use-system-ca …\wrangler\bin\wrangler.js <befehl>` starten: Node nutzt dann die Zertifikate von Windows.
 Eine neue workers.dev-Adresse braucht nach dem Anlegen einige Minuten, bis ihr Zertifikat fertig ist.
 
-**Aktuell eingerichtet:** `https://fall012.informatik9.workers.dev`, Datenbank `fall012` (Speicherort EU).
+**Aktuell eingerichtet:** `https://fall012.konbe.workers.dev`, Datenbank `fall012` (Speicherort EU).
 
 Danach die Adresse in `src/config.js` bei `LIVE_URL` eintragen, bauen und veröffentlichen.
 Erst ab dann fragt das Spiel nach Klassencode und Deckname.
