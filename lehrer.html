@@ -31,8 +31,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:12px;color:var(--mute);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
 th[data-s]:hover{color:var(--ink)}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mute);opacity:.5;margin-right:6px;vertical-align:middle}
-.dot.an{background:var(--ok);opacity:1}.dot.fest{background:var(--warn);opacity:1}
 .bar{height:6px;background:var(--bar);border-radius:3px;overflow:hidden;min-width:80px;margin-top:3px}.bar i{display:block;height:100%;background:var(--ok)}
 .auf{max-width:320px;font-size:13px}
 .tw{overflow-x:auto}
@@ -75,11 +73,55 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
 .det .a.sum{background:none;font-size:12px;color:var(--mute);width:44px;white-space:nowrap}
 .leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}.leg span{display:inline-flex;align-items:center;gap:5px}
 .leg i{display:inline-block;width:16px;height:12px;border-radius:3px}
+/* Optik wie das Spiel (src/head.html): Diensthandy der Ermittlungsgruppe (Kopf, Meldungen, Kontaktliste),
+   Ermittlungsakte (Kapitel-Raster) und Python-Fenster (Kapitel-Detail). Blutrot ist nur Akzent, nie Status.
+   Status immer mit Zeichen + Text + Rahmenart: ▶ spielt (grün), ⏳ hängt (gelb, gefüllt), ○ offline (gestrichelt), 🏁 Fall gelöst. */
+:root{--red2:light-dark(#fbe9e9,#3a1a1c);--tool:light-dark(#dbe6f1,#22303b);--me:light-dark(#dff1e4,#1f3a29);--code:light-dark(#f6f8fa,#151c21);
+--okt:light-dark(#1f6b38,#7fd39a);--warnt:light-dark(#7d4a00,#f3c063);--warnb:light-dark(#ffe9b8,#4a3812);--mappe:light-dark(#c9d6e2,#2a3843)}
+header{min-height:56px;padding:8px 20px}header h1{font-size:17px;font-weight:700;letter-spacing:.2px}header h1 span{color:#ff8a8f;font-weight:600}
+header .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);border-radius:8px;text-decoration:none}header .btn:hover{background:rgba(255,255,255,.2)}
+.btn{border-radius:20px;padding:7px 14px}.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.ava{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:12px;flex:none}
+.ava.g{width:44px;height:44px;font-size:14px;background:var(--red)}
+.gruppe{padding:0;overflow:hidden;margin-top:14px}
+.chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.chead .t{font-weight:700;font-size:17px}.chead .wer{flex:1;min-width:180px}
+.kcode{border:1px solid var(--line);border-left:4px solid light-dark(#1f2f3a,#7f95a5);border-radius:8px;padding:6px 14px;background:var(--panel)}
+.stats{background:var(--bg);padding:12px 16px 14px;gap:10px}
+.sys{flex-basis:100%;text-align:center;font-size:12px;color:var(--mute)}.sys span{background:var(--panel);border-radius:10px;padding:3px 10px}
+.stat{border:0;border-radius:14px 14px 14px 4px;box-shadow:0 1px 1px rgba(0,0,0,.1);padding:8px 14px;flex:1}
+.stat b{font-size:26px}.stat.an{background:var(--me)}.stat.fest{background:var(--warnb)}.stat.an .mute,.stat.fest .mute{color:var(--ink)}
+#raster,#detail{background:none;border:0;padding:0;overflow:visible}
+.reiter{display:inline-block;background:var(--mappe);color:var(--ink);font-weight:700;font-size:14px;border-radius:10px 10px 0 0;padding:7px 18px 5px;margin-left:14px}
+.mappe{background:var(--mappe);border-radius:10px;padding:6px}.blatt{background:var(--panel);border-radius:6px;padding:12px 10px;overflow-x:auto}
+.ras .nm{padding-right:6px}.ras .z,.ras .kh{width:56px;min-width:56px}
+.per{display:flex;align-items:center;gap:8px}.ras td.nm small{font-size:12px}
+.sta{white-space:nowrap;color:var(--mute)}.sta.an{color:var(--okt);font-weight:600}.sta.fest{color:var(--warnt);background:var(--warnb);border-radius:6px;padding:0 6px;font-weight:700}.sta.fin{color:var(--okt);font-weight:700}
+.kh{font-size:12px}.kh .nr{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;margin:0 auto 2px;background:var(--bg);font-size:13px}
+.ras th.kh.sel{background:var(--red2)}.kh.sel .nr{background:var(--red);color:#fff}
+.z.ok,.det .a.ok{color:var(--okt)}
+.z.cur,.z.cur.an,.z.cur.fest{box-shadow:none;outline-offset:-2px}
+.z.cur{outline:2px dashed var(--mute);background:var(--panel)}.z.cur.an{outline:2px solid var(--ok);background:var(--tool)}.z.cur.fest{outline:3px solid var(--warn);outline-offset:-3px;background:var(--warnb);color:var(--warnt);font-weight:700}
+.z.ok.cur{background:light-dark(#d7efdd,#1f3a29);color:var(--okt)}
+.ide{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--tool);border-bottom:1px solid var(--line);padding:8px 12px}.tool h3{margin:0 auto 0 0;font-size:15px}
+.tool .btn{border-radius:6px}
+.ide .blatt{border-radius:0;background:var(--code)}.ide .ras .nm{background:var(--code);border-right:1px solid var(--line)}
+.det .ah,.det .a.sum{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}.det .ah.opt{color:var(--warnt)}
+.det .a{background:light-dark(#e8edf1,#222b32)}
+.det .a.jetzt,.det .a.jetzt.an,.det .a.jetzt.fest{box-shadow:none;outline-offset:-2px}
+.det .a.jetzt{outline:2px dashed var(--mute);background:var(--panel)}.det .a.jetzt.an{outline:2px solid var(--ok);color:var(--okt);background:var(--tool)}.det .a.jetzt.fest{outline:2px solid var(--warn);background:var(--warnb);color:var(--warnt)}
+.leg i{width:20px;height:15px;outline-offset:-2px}
+#liste .bub{display:inline-block;background:var(--bg);border-radius:12px 12px 12px 4px;padding:6px 10px}
+#gross{background:var(--bg)}#gross .bubg{background:var(--panel);border-radius:28px 28px 28px 6px;padding:3vh 5vw;box-shadow:0 2px 6px rgba(0,0,0,.12)}#gross .ava{width:88px;height:88px;font-size:28px}
+#gross .code{font-size:min(14vw,130px)}#login{border-left:4px solid var(--red)}
+#sc .card{padding:0;overflow:hidden}#sc h2{background:var(--tool);margin:0;padding:10px 16px;font-size:15px!important}#sc .inh{padding:14px 16px}#sc .code{background:var(--bg);border-radius:8px;padding:10px;text-align:center}
 @media print{header .btn,#steuer,.x,details{display:none!important}body{background:#fff}}
 </style>
 </head>
 <body>
-<header><h1>🕵️ Fall 0.12 · Live-Übersicht</h1><span class="s" id="zeit"></span><span class="sp"></span>
+<header><h1>Fall 0.12 <span>· Live-Übersicht</span></h1><span class="s" id="zeit"></span><span class="sp"></span>
  <a class="btn" href="./" target="_blank" rel="noopener">Zum Spiel</a><button class="btn" id="abmelden" hidden>Abmelden</button></header>
 <main>
  <div class="card hint" id="aus" hidden>Die Live-Übersicht ist ausgeschaltet: In <code>src/config.js</code> ist noch keine Server-Adresse eingetragen (siehe <code>server/README.md</code>).</div>
@@ -105,18 +147,18 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
   <div class="card" id="leer" hidden><p style="margin:0">Noch keine Klasse angelegt. Klicke auf <b>＋ Neue Klasse</b>. Du bekommst einen Klassencode, den die Schülerinnen und Schüler im Spiel eingeben.</p></div>
 
   <div id="klasse" hidden>
-   <div class="card row" style="justify-content:space-between">
-    <div><div class="mute">Klassencode für <b id="kName"></b></div><div class="code" id="kCode"></div></div>
-    <button class="btn" id="grossBtn">Code groß zeigen</button>
+   <div class="card gruppe">
+    <div class="chead"><div class="ava g" aria-hidden="true">0.12</div><div class="wer"><div class="t">Ermittlungsgruppe <span id="kName"></span></div><div class="mute">Fall 0.12 · Blut im Serverraum</div></div>
+     <div class="kcode"><div class="mute">Klassencode</div><div class="code" id="kCode"></div></div><button class="btn" id="grossBtn">Code groß zeigen</button></div>
+    <div class="stats"><div class="sys"><span>Lagemeldung</span></div>
+     <div class="stat"><span class="mute">Decknamen</span><b id="sAlle">0</b></div>
+     <div class="stat an"><span class="mute">▶ spielen gerade</span><b id="sAn">0</b></div>
+     <div class="stat fest"><span class="mute">⏳ länger am selben Schritt</span><b id="sFest">0</b></div>
+     <div class="stat"><span class="mute">Kapitel (Median)</span><b id="sMed">–</b></div>
+    </div>
    </div>
-   <div class="stats" style="margin-top:14px">
-    <div class="stat"><span class="mute">Decknamen</span><b id="sAlle">0</b></div>
-    <div class="stat"><span class="mute">🟢 spielen gerade</span><b id="sAn">0</b></div>
-    <div class="stat"><span class="mute">🟠 länger am selben Schritt</span><b id="sFest">0</b></div>
-    <div class="stat"><span class="mute">Kapitel (Median)</span><b id="sMed">–</b></div>
-   </div>
-   <div class="card tw" style="margin-top:14px" id="raster"></div>
-   <div class="card tw" style="margin-top:14px" id="detail" hidden></div>
+   <div style="margin-top:14px" id="raster"></div>
+   <div style="margin-top:14px" id="detail" hidden></div>
    <div class="card tw" style="margin-top:14px" id="liste">
     <table><thead><tr><th data-s="status">Status</th><th data-s="name">Deckname</th><th data-s="echt" class="echt">Name (nur hier)</th><th data-s="kap">Kapitel · Schritt</th><th>Aktuelle Aufgabe</th><th data-s="geloest">Gelöst</th><th data-s="sterne">⭐</th><th data-s="aktiv">Zuletzt aktiv</th><th></th></tr></thead><tbody id="tb"></tbody></table>
     <p class="mute" id="nix" hidden>Noch niemand dabei. Sobald jemand im Spiel den Klassencode eingibt, erscheint er hier.</p>
@@ -125,14 +167,14 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
     <p class="mute">Eine Zeile pro Person, z. B. <code>Falke 27 = Kim Muster</code>. Die Liste wird <b>nur in diesem Browser</b> gespeichert und nie an den Server geschickt. Auf einem anderen Gerät ist sie leer.</p>
     <textarea id="zu" spellcheck="false"></textarea>
    </details>
-   <p class="mute">🟢 = in den letzten 4 Minuten aktiv · 🟠 = aktiv, aber seit mindestens 10 Minuten am selben Schritt · Aktualisiert sich alle 30 Sekunden.
+   <p class="mute">▶ = in den letzten 4 Minuten aktiv · ⏳ = aktiv, aber seit mindestens 10 Minuten am selben Schritt · ○ = offline · 🏁 = letztes Kapitel gelöst · Aktualisiert sich alle 30 Sekunden.
     Einträge ohne Lebenszeichen löscht der Server nach einigen Monaten automatisch.</p>
   </div>
  </div>
 </main>
-<div id="gross" title="Klicken zum Schließen"><div class="t" id="gName"></div><div class="code" id="gCode"></div><div class="t">Im Spiel eingeben, dazu einen <b>Decknamen</b> wählen</div></div>
+<div id="gross" title="Klicken zum Schließen"><div class="ava g" aria-hidden="true">0.12</div><div class="t">Ermittlungsgruppe <b id="gName"></b></div><div class="bubg"><div class="code" id="gCode"></div></div><div class="t">Im Spiel eingeben, dazu einen <b>Decknamen</b> wählen</div></div>
 <div id="sc" role="dialog" aria-modal="true" aria-labelledby="scT"><div class="card">
- <h2 id="scT" style="margin-top:0;font-size:17px">🔑 Spielstand-Code</h2>
+ <h2 id="scT">🔑 Spielstand-Code</h2><div class="inh">
  <div class="mute">Deckname</div><div><b id="scN"></b></div>
  <div class="code" id="scC"></div>
  <div class="row"><button class="btn pri" id="scK">Kopieren</button><button class="btn" id="scX">Schließen</button><span class="mute" id="scM"></span></div>
@@ -140,7 +182,7 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
  <p class="mute" style="margin-bottom:0">Im Spiel oben auf <b>💾 Spielstand</b> klicken, den Code eingeben und <b>Laden</b> drücken, zusammen mit <b>genau diesem Decknamen</b>.
  Der Code stellt Kapitel, Schritt, gelöste Kapitel und Sterne wieder her. <b>Logbuch und Programme</b> kann er nicht zurückholen: Die liegen nur im Browser der Schülerin oder des Schülers und nie auf dem Server.
  Der Code entspricht dem Stand der letzten Meldung (siehe „Zuletzt aktiv“).</p>
-</div></div>
+</div></div></div>
 <!-- Kapiteldaten des Spiels (für die Aufgaben je Kapitel). Fehlen sie, bleibt nur die Kapitelübersicht. -->
 <script src="kapitel.js"></script>
 <script>
@@ -199,19 +241,25 @@ function zuordnung(){const m={};($('zu').value||'').split('\n').forEach(l=>{cons
 $('zu').oninput=()=>{try{localStorage.setItem(SK+'-zu-'+cur,$('zu').value)}catch(e){}zeig()};
 const vor=ms=>{const m=Math.round(ms/60000);if(m<1)return 'gerade eben';if(m<60)return 'vor '+m+' min';const h=Math.round(m/60);if(h<24)return 'vor '+h+' h';const d=Math.round(h/24);return d===1?'gestern':'vor '+d+' Tagen'};
 function status(e,jetzt){if(jetzt-e.aktiv<=4*60000)return jetzt-e.fortschritt>=10*60000?2:3;return 1}
+/* Avatar wie im Chat: Anfangsbuchstabe, kühle Farben (Rot, Grün und Gelb sind für Akzent und Status reserviert) */
+const AVA=['#2f6fb5','#5a4fa3','#3f6475','#7a4a86','#1f6f7d','#4a5a8c'];
+const ava=e=>{let h=0;for(const z of e.nkey||'')h=(h*31+z.codePointAt(0))%997;return `<span class="ava" style="background:${AVA[h%AVA.length]}" aria-hidden="true">${esc([...e.name][0].toUpperCase())}</span>`};
+const minS=(e,jetzt)=>Math.round((jetzt-e.fortschritt)/60000);
+/* Status als Zeichen + Text, damit er nicht nur an der Farbe hängt */
+const sta=(e,jetzt)=>e.fin?`<span class="sta fin">🏁 gelöst${e.st>1?'':' · '+vor(jetzt-e.aktiv)}</span>`:e.st===3?'<span class="sta an">▶ spielt</span>':e.st===2?`<span class="sta fest">⏳ seit ${minS(e,jetzt)} min hier</span>`:`<span class="sta">○ ${vor(jetzt-e.aktiv)}</span>`;
+function setz(el,h){const x=el.querySelector('.blatt')?.scrollLeft||0;el.innerHTML=h;const b=el.querySelector('.blatt');if(b)b.scrollLeft=x}
 function zeig(){if(!daten)return;const jetzt=Date.now()+diff,zu=zuordnung(),echt=Object.keys(zu).length>0;
  const k=daten.klasse;$('kName').textContent=k.name;$('kCode').textContent=kFmt(k.code);$('gName').textContent=k.name;$('gCode').textContent=kFmt(k.code);
  if($('zu').dataset.kl!==cur){$('zu').dataset.kl=cur;$('zu').value=localStorage.getItem(SK+'-zu-'+cur)||''}
- const rows=daten.stand.map(e=>({...e,st:status(e,jetzt),echt:zu[e.nkey]||'',gel:e.geloest?e.geloest.split(',').length:0}));
+ const rows=daten.stand.map(e=>({...e,st:status(e,jetzt),echt:zu[e.nkey]||'',gel:e.geloest?e.geloest.split(',').length:0})).map(e=>{const l=KAP.length?KAP[KAP.length-1][0]:18,fin=(e.geloest||'').split(',').map(Number).includes(l);return {...e,fin,st:fin&&e.st===2?3:e.st}});
  const by={status:(a,b)=>b.st-a.st||a.name.localeCompare(b.name,'de'),name:(a,b)=>a.name.localeCompare(b.name,'de'),echt:(a,b)=>(a.echt||'~').localeCompare(b.echt||'~','de'),
   kap:(a,b)=>b.kapitel-a.kapitel||b.schritt-a.schritt,geloest:(a,b)=>b.gel-a.gel,sterne:(a,b)=>b.sterne-a.sterne,aktiv:(a,b)=>b.aktiv-a.aktiv}[sort];
  rows.sort(by);if(auf)rows.reverse();
  document.querySelectorAll('.echt').forEach(e=>e.hidden=!echt);
  $('tb').innerHTML=rows.map(e=>{const p=Math.min(100,Math.round(e.schritt/Math.max(1,e.schritte-1)*100));
-  const s=e.st===3?'<span class="dot an"></span>spielt':e.st===2?`<span class="dot fest"></span>seit ${Math.round((jetzt-e.fortschritt)/60000)} min hier`:'<span class="dot"></span>offline';
-  return `<tr><td style="white-space:nowrap">${s}</td><td style="white-space:nowrap"><b>${esc(e.name)}</b>${skB(e)}</td>${echt?`<td>${esc(e.echt)||'<span class="mute">?</span>'}</td>`:''}
+  return `<tr><td>${sta(e,jetzt)}</td><td style="white-space:nowrap"><div class="per">${ava(e)}<b>${esc(e.name)}</b>${skB(e)}</div></td>${echt?`<td>${esc(e.echt)||'<span class="mute">?</span>'}</td>`:''}
    <td style="white-space:nowrap">Kap. ${e.kapitel} · ${e.schritt}/${e.schritte}<div class="mute" style="font-size:12px">${esc(e.ktitel)}</div><div class="bar"><i style="width:${p}%"></i></div></td>
-   <td class="auf">${esc(e.aufgabe)||'<span class="mute">liest gerade</span>'}</td><td title="${esc(e.geloest)}">${e.gel}</td><td>${e.sterne}</td>
+   <td class="auf"><span class="bub">${esc(e.aufgabe)||'<span class="mute">liest gerade</span>'}</span></td><td title="${esc(e.geloest)}">${e.gel}</td><td>${e.sterne}</td>
    <td style="white-space:nowrap">${vor(jetzt-e.aktiv)}</td><td><button class="x" data-del="${esc(e.nkey)}" data-n="${esc(e.name)}" title="Eintrag löschen">🗑</button></td></tr>`}).join('');
  $('nix').hidden=rows.length>0;
  raster(rows,jetzt,echt);
@@ -222,22 +270,22 @@ function zeig(){if(!daten)return;const jetzt=Date.now()+diff,zu=zuordnung(),echt
 function raster(rows,jetzt,echt){
  const kap=KAP.length?KAP:[...new Set(rows.map(e=>e.kapitel))].sort((a,b)=>a-b).map(n=>[n,'','']);
  const sets=rows.map(e=>new Set(e.geloest?e.geloest.split(',').map(Number):[]));
- let h='<table class="ras"><thead><tr><th class="nm" data-s="name">Deckname</th>'+kap.map(([n,t,tp])=>{
+ let h='<div class="reiter">🗂 Ermittlungsakte · Kapitel 1 bis '+kap.length+'</div><div class="mappe"><div class="blatt"><table class="ras"><thead><tr><th class="nm" data-s="name">Deckname</th>'+kap.map(([n,t,tp])=>{
   const hier=rows.filter((e,i)=>e.kapitel===n&&!sets[i].has(n)).length,ok=sets.filter(s=>s.has(n)).length;
-  return `<th class="kh${det===n?' sel':''}" data-k="${n}" title="Kapitel ${n}: ${esc(t)}${tp?' ('+esc(tp)+')':''} · klicken für alle Aufgaben">${n}<small>${hier?hier+' hier':'&nbsp;'}</small><small>${ok?ok+' ✔':'&nbsp;'}</small></th>`}).join('')+'</tr></thead><tbody>';
+  return `<th class="kh${det===n?' sel':''}" data-k="${n}" title="Kapitel ${n}: ${esc(t)}${tp?' ('+esc(tp)+')':''} · klicken für alle Aufgaben"><span class="nr">${n}</span><small>${hier?hier+' hier':'&nbsp;'}</small><small>${ok?ok+' ✔':'&nbsp;'}</small></th>`}).join('')+'</tr></thead><tbody>';
  rows.forEach((e,i)=>{const s=sets[i],cls=e.st===3?' an':e.st===2?' fest':'';
-  h+=`<tr><td class="nm"><span class="dot${cls}"></span><b>${esc(e.name)}</b>${skB(e)}${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`;
+  h+=`<tr><td class="nm"><div class="per">${ava(e)}<div><b>${esc(e.name)}</b>${skB(e)}<small>${sta(e,jetzt)}${echt&&e.echt?' '+esc(e.echt):''}</small></div></div></td>`;
   kap.forEach(([n,t])=>{
    if(n===e.kapitel&&!s.has(n)){const p=Math.min(100,Math.round(e.schritt/Math.max(1,e.schritte-1)*100));
     const wo=e.st===2?`, seit ${Math.round((jetzt-e.fortschritt)/60000)} min am selben Schritt`:e.st===3?', spielt gerade':', zuletzt '+vor(jetzt-e.aktiv);
-    h+=`<td class="z cur${cls}" data-k="${n}" title="${esc(e.name)} · Kapitel ${n}: ${esc(t||e.ktitel)} · Schritt ${e.schritt} von ${e.schritte}${wo}\n${esc(e.aufgabe||'liest gerade')}">${e.schritt}/${e.schritte}<div class="bar"><i style="width:${p}%"></i></div></td>`}
+    h+=`<td class="z cur${cls}" data-k="${n}" title="${esc(e.name)} · Kapitel ${n}: ${esc(t||e.ktitel)} · Schritt ${e.schritt} von ${e.schritte}${wo}\n${esc(e.aufgabe||'liest gerade')}">${e.st===2?'⏳ ':e.st===3?'▶ ':''}${e.schritt}/${e.schritte}<div class="bar"><i style="width:${p}%"></i></div></td>`}
    else if(s.has(n))h+=`<td class="z ok${n===e.kapitel?' cur'+cls:''}" data-k="${n}" title="Kapitel ${n} gelöst">✔</td>`;
    else h+=`<td class="z" data-k="${n}"></td>`});
   h+='</tr>'});
  h+='</tbody></table>';
- h+=rows.length?`<div class="leg mute"><span><i style="background:light-dark(#d7efdd,#1f3a29)"></i>gelöst</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--ok)"></i>aktuelles Kapitel, spielt gerade</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--warn)"></i>länger am selben Schritt</span><span><i style="background:light-dark(#dbe6f1,#22303b);box-shadow:inset 0 0 0 2px var(--mute)"></i>offline</span><span>Zahl = Schritt / Schritte im Kapitel · Maus auf ein Feld zeigt die Aufgabe${Object.keys(KAPD).length?' · <b>Klick auf ein Kapitel zeigt alle Aufgaben</b>':''}</span></div>`
+ h+=rows.length?`<div class="leg mute"><span><i style="background:light-dark(#d7efdd,#1f3a29)"></i>✔ gelöst</span><span><i style="background:var(--tool);outline:2px solid var(--ok)"></i>▶ aktuelles Kapitel, spielt gerade</span><span><i style="background:var(--warnb);outline:2px solid var(--warn)"></i>⏳ länger am selben Schritt</span><span><i style="outline:2px dashed var(--mute)"></i>○ offline</span><span>Zahl = Schritt / Schritte im Kapitel · Maus auf ein Feld zeigt die Aufgabe${Object.keys(KAPD).length?' · <b>Klick auf ein Kapitel zeigt alle Aufgaben</b>':''}</span></div>`
   :'<p class="mute">Noch niemand dabei. Sobald jemand im Spiel den Klassencode eingibt, erscheint er hier.</p>';
- $('raster').innerHTML=h;detail(rows,sets,jetzt,echt)}
+ h+='</div></div>';setz($('raster'),h);detail(rows,sets,jetzt,echt)}
 /* 🔑 Spielstand-Code eines Decknamens (verlorene Codes nachschauen) */
 const skB=e=>OPTS.length?`<button class="sk" data-sc="${esc(e.nkey)}" title="Spielstand-Code von ${esc(e.name)} zeigen" aria-label="Spielstand-Code von ${esc(e.name)}">🔑</button>`:'';
 function zeigCode(nk){const e=daten&&daten.stand.find(x=>x.nkey===nk);if(!e)return;const c=spielCode(e);if(!c)return;
@@ -259,16 +307,16 @@ function detail(rows,sets,jetzt,echt){const el=$('detail'),k=KAPD[det];if(!det||
   if(e.kapitel===det&&!s.has(det)){const cur=k.aufg.find(x=>x.j>=e.schritt);if(cur&&cur.j===a.j)return 'jetzt'}
   return ''};
  const tab=rows.map((e,i)=>k.aufg.map(a=>stand(e,i,a)));
- let h=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0;font-size:16px">Kapitel ${det}: ${esc(k.title)} <span class="mute" style="font-weight:400">${esc(k.topic)} · ${k.aufg.length} Aufgaben</span></h3>
-  <div class="row"><button class="btn" data-dk="${nrs[pi-1]||''}" ${pi>0?'':'disabled'}>‹ Kapitel ${nrs[pi-1]||''}</button><button class="btn" data-dk="${nrs[pi+1]||''}" ${pi<nrs.length-1?'':'disabled'}>Kapitel ${nrs[pi+1]||''} ›</button><button class="btn" data-dk="0">✕ Schließen</button></div></div>`;
+ let h=`<div class="ide"><div class="tool"><h3>🐯 Kapitel ${det}: ${esc(k.title)} <span class="mute" style="font-weight:400">${esc(k.topic)} · ${k.aufg.length} Aufgaben</span></h3>
+  <div class="row"><button class="btn" data-dk="${nrs[pi-1]||''}" ${pi>0?'':'disabled'}>‹ Kapitel ${nrs[pi-1]||''}</button><button class="btn" data-dk="${nrs[pi+1]||''}" ${pi<nrs.length-1?'':'disabled'}>Kapitel ${nrs[pi+1]||''} ›</button><button class="btn" data-dk="0">✕ Schließen</button></div></div><div class="blatt">`;
  h+='<table class="ras det"><thead><tr><th class="nm">Deckname</th>'+k.aufg.map((a,x)=>{const n=tab.filter(r=>r[x]==='ok'||r[x]==='stern').length;
   return `<th class="ah${a.opt?' opt':''}" title="Aufgabe ${x+1}${a.opt?' (Zusatzaufgabe ⭐)':''} · ${TYP[a.t][1]}: ${esc(a.txt.slice(0,160))}">${TYP[a.t][0]}<small>${x+1}${a.opt?'⭐':''}</small><small>${n||'&nbsp;'}</small></th>`}).join('')+'<th class="ah">Σ</th></tr></thead><tbody>';
  rows.forEach((e,i)=>{const cls=e.st===3?' an':e.st===2?' fest':'',fertig=tab[i].filter(v=>v==='ok'||v==='stern').length;
-  h+=`<tr><td class="nm"><span class="dot${cls}"></span><b>${esc(e.name)}</b>${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`+tab[i].map((v,x)=>{const a=k.aufg[x];
+  h+=`<tr><td class="nm"><b>${esc(e.name)}</b> ${sta(e,jetzt)}${echt&&e.echt?`<small>${esc(e.echt)}</small>`:''}</td>`+tab[i].map((v,x)=>{const a=k.aufg[x];
    const tt=`${esc(e.name)} · Aufgabe ${x+1}: `+({ok:'erledigt',stern:'Zusatzaufgabe gelöst ⭐',skip:'Zusatzaufgabe übersprungen',jetzt:'ist gerade hier'+(e.st===2?`, seit ${Math.round((jetzt-e.fortschritt)/60000)} min`:''),'':'noch nicht erreicht'})[v];
-   return `<td class="a ${v}${v==='jetzt'?cls:''}" title="${tt}">${{ok:'✔',stern:'⭐',skip:'–',jetzt:'●','':''}[v]}</td>`}).join('')+`<td class="a sum">${fertig}/${k.aufg.length}</td></tr>`});
- h+='</tbody></table><div class="leg mute"><span>✔ erledigt</span><span>⭐ Zusatzaufgabe gelöst</span><span>– Zusatzaufgabe übersprungen</span><span>● ist gerade hier (Rahmenfarbe wie oben)</span><span>Maus auf eine Spalte zeigt die Aufgabe</span></div>';
- el.innerHTML=h}
+   return `<td class="a ${v}${v==='jetzt'?cls:''}" title="${tt}">${{ok:'✔',stern:'⭐',skip:'–',jetzt:e.st===2?'⏳':e.st===3?'▶':'○','':''}[v]}</td>`}).join('')+`<td class="a sum">${fertig}/${k.aufg.length}</td></tr>`});
+ h+='</tbody></table><div class="leg mute"><span>✔ erledigt</span><span>⭐ Zusatzaufgabe gelöst</span><span>– Zusatzaufgabe übersprungen</span><span>▶ spielt gerade hier</span><span>⏳ hängt hier</span><span>○ zuletzt hier, offline</span><span>Maus auf eine Spalte zeigt die Aufgabe</span></div></div></div>';
+ setz(el,h)}
 $('detail').onclick=e=>{const b=e.target.closest('[data-dk]');if(!b)return;det=+b.dataset.dk||0;zeig();if(det)$('detail').scrollIntoView({block:'nearest'})};
 let ansicht='raster';try{ansicht=localStorage.getItem(SK+'-ansicht')||'raster'}catch(e){}
 function setAnsicht(v){ansicht=v;try{localStorage.setItem(SK+'-ansicht',v)}catch(e){}$('raster').hidden=v!=='raster';$('liste').hidden=v==='raster';

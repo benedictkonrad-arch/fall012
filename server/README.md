@@ -54,3 +54,23 @@ Erst ab dann fragt das Spiel nach Klassencode und Deckname.
 
 100 000 Anfragen und 100 000 Datenbank-Schreibvorgänge pro Tag. Ein Spiel meldet sich bei Fortschritt und
 höchstens alle 2 Minuten mit einem Lebenszeichen. 30 SuS in einer Doppelstunde ergeben grob 3 000 Anfragen.
+
+## Später: gemeinsame Telemetrie für alle Lernspiele
+
+Stand 22.12.2026: **nur geplant, hier ist nichts davon eingebaut.** Fall 0.12 behält vorerst seinen eigenen Server.
+Der gemeinsame Plan (Ereignisformat, Modi, Limits, Datenschutz) liegt im Projekt `landolin-herde` in `docs/TELEMETRIE-PLAN.md`.
+
+Festlegungen für dieses Spiel:
+
+- Kennung: `spiel: 'fall-012'`
+- „Mission“ = Kapitel, also `mission: '1'` bis `'18'`
+
+Vor einer Umstellung beachten:
+
+- Der 🔑-Spielstand-Code auf der Lehrerseite braucht Kapitel, genauen Schritt, gelöste Kapitel und `sternliste`.
+  Die gemeinsamen Ereignistypen enthalten das nicht. Es muss zusätzlich gemeldet werden, sonst fällt der 🔑-Code weg.
+- Kapitel-Raster und Kapitel-Detail brauchen dieselben Angaben. Mit einem Paket je Kapitel zeigen sie keine einzelnen Schritte mehr.
+- Versuche, Fehler und Zeiten als Verlauf sind neu. Vorher mit Schulleitung und Datenschutz klären und `DATENSCHUTZ.md` anpassen.
+- Nie Programme, Eingaben, Logbuch oder echte Namen melden. Das Spiel muss ohne Server voll spielbar bleiben.
+- Anfragen je Person und Doppelstunde: Ziel unter 50, heute nach der Schätzung oben rund 100 (nicht gemessen).
+- Nicht während einer laufenden Klasse umstellen: Klassencodes und Spielstände liegen in der bisherigen Datenbank.
